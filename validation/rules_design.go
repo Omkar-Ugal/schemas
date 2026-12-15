@@ -418,7 +418,6 @@ func checkRule24(filePath string, doc *openapi3.T, opts AuditOptions) []Violatio
 				if fc.flow.Scopes == nil {
 					out = append(out, newRule24Violation(filePath, name, sev,
 						`OAuth2 security scheme %q must define at least one scope.`))
-					break
 				}
 			}
 		case "openIdConnect":

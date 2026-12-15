@@ -1276,6 +1276,27 @@ func TestCheckRule24_OAuth2NilScopesRejected(t *testing.T) {
 	}
 }
 
+func TestCheckRule24_OAuth2NilScopesDoNotSkipOtherFlows(t *testing.T) {
+	doc := oauth2SingleFlowDoc("authorizationCode", &openapi3.OAuthFlow{
+		AuthorizationURL: "https://example.com/auth",
+		TokenURL:         "https://example.com/token",
+		Scopes:           nil,
+	})
+	doc.Components.SecuritySchemes["oauth2"].Value.Flows.Password = &openapi3.OAuthFlow{
+		Scopes: map[string]string{"read": "Read access"},
+	}
+
+	vs := checkRule24("api.yml", doc, AuditOptions{})
+	if len(vs) != 2 {
+		t.Fatalf("expected scope and password tokenUrl violations, got %d: %+v", len(vs), vs)
+	}
+	messages := []string{vs[0].Message, vs[1].Message}
+	if !strings.Contains(messages[0], "at least one scope") ||
+		messages[1] != `OAuth2 security scheme "oauth2" flow "password" must define "tokenUrl".` {
+		t.Errorf("expected scope and password tokenUrl violations, got %q", messages)
+	}
+}
+
 func TestCheckRule24_OAuth2EmptyScopesAccepted(t *testing.T) {
 	// Explicitly empty but non-nil scopes maps are valid per the OpenAPI model.
 	doc := oauth2SingleFlowDoc("clientCredentials", &openapi3.OAuthFlow{
