@@ -406,11 +406,11 @@ func checkRule24(filePath string, doc *openapi3.T, opts AuditOptions) []Violatio
 				}
 				if fc.authURL && fc.flow.AuthorizationURL == "" {
 					out = append(out, newRule24Violation(filePath, name, sev,
-						`OAuth2 security scheme %q flow %q must define "authorizationUrl".`))
+						`OAuth2 security scheme %q flow %q must define "authorizationUrl".`, fc.flowType))
 				}
 				if fc.tokenURL && fc.flow.TokenURL == "" {
 					out = append(out, newRule24Violation(filePath, name, sev,
-						`OAuth2 security scheme %q flow %q must define "tokenUrl".`))
+						`OAuth2 security scheme %q flow %q must define "tokenUrl".`, fc.flowType))
 				}
 				// Finding 1: nil scopes are rejected; explicitly empty but
 				// non-nil scopes maps are accepted (aligned with the OpenAPI
