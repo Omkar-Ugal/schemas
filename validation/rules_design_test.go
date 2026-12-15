@@ -609,6 +609,26 @@ func TestCheckRule24_NoSecuritySchemes(t *testing.T) {
 	}
 }
 
+func TestCheckRule24_NoOperationsDoesNotRequireSecuritySchemes(t *testing.T) {
+	doc := &openapi3.T{
+		OpenAPI: "3.0.0",
+		Info:    &openapi3.Info{Title: "Test", Version: "v1"},
+		Paths:   openapi3.NewPaths(),
+		Components: &openapi3.Components{
+			Schemas: openapi3.Schemas{
+				"ComponentDefinition": &openapi3.SchemaRef{
+					Value: &openapi3.Schema{},
+				},
+			},
+		},
+	}
+
+	vs := checkRule24("api.yml", doc, AuditOptions{})
+	if len(vs) != 0 {
+		t.Fatalf("expected 0 violations for component-only spec, got %d: %+v", len(vs), vs)
+	}
+}
+
 func TestCheckRule24_JWTSchemeMustUseHTTP(t *testing.T) {
 	doc := &openapi3.T{
 		OpenAPI: "3.0.0",
@@ -1271,8 +1291,8 @@ func TestCheckRule24_OAuth2NilScopesRejected(t *testing.T) {
 	if len(vs) != 1 {
 		t.Fatalf("expected 1 violation for nil scopes, got %d: %+v", len(vs), vs)
 	}
-	if !strings.Contains(vs[0].Message, "at least one scope") {
-		t.Errorf("expected scope violation, got %q", vs[0].Message)
+	if vs[0].Message != `OAuth2 security scheme "oauth2" flow "clientCredentials" must define at least one scope.` {
+		t.Errorf("expected clientCredentials scope violation, got %q", vs[0].Message)
 	}
 }
 
@@ -1291,7 +1311,7 @@ func TestCheckRule24_OAuth2NilScopesDoNotSkipOtherFlows(t *testing.T) {
 		t.Fatalf("expected scope and password tokenUrl violations, got %d: %+v", len(vs), vs)
 	}
 	messages := []string{vs[0].Message, vs[1].Message}
-	if !strings.Contains(messages[0], "at least one scope") ||
+	if messages[0] != `OAuth2 security scheme "oauth2" flow "authorizationCode" must define at least one scope.` ||
 		messages[1] != `OAuth2 security scheme "oauth2" flow "password" must define "tokenUrl".` {
 		t.Errorf("expected scope and password tokenUrl violations, got %q", messages)
 	}

@@ -295,8 +295,27 @@ func checkRule24(filePath string, doc *openapi3.T, opts AuditOptions) []Violatio
 		return nil
 	}
 
+	hasOperations := false
+	for _, item := range doc.Paths.Map() {
+		if item == nil {
+			continue
+		}
+		for _, method := range httpMethods {
+			if getOperation(item, method) != nil {
+				hasOperations = true
+				break
+			}
+		}
+		if hasOperations {
+			break
+		}
+	}
+
 	schemes := doc.Components
 	if schemes == nil || len(schemes.SecuritySchemes) == 0 {
+		if !hasOperations {
+			return nil
+		}
 		return []Violation{{
 			File:       filePath,
 			Message:    "No security schemes declared. api.yml files with path operations must define at least one entry under `components.securitySchemes`.",
@@ -417,7 +436,7 @@ func checkRule24(filePath string, doc *openapi3.T, opts AuditOptions) []Violatio
 				// model where scopes is a map and an empty map is valid).
 				if fc.flow.Scopes == nil {
 					out = append(out, newRule24Violation(filePath, name, sev,
-						`OAuth2 security scheme %q must define at least one scope.`))
+						`OAuth2 security scheme %q flow %q must define at least one scope.`, fc.flowType))
 				}
 			}
 		case "openIdConnect":
