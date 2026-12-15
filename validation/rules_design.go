@@ -338,6 +338,15 @@ func checkRule24(filePath string, doc *openapi3.T, opts AuditOptions) []Violatio
 		scheme := ref.Value
 		lower := strings.ToLower(name)
 
+		// JWT/Bearer-named schemes (names containing "jwt" or "bearer",
+		// case-insensitively) must use type "http". This check runs before
+		// the type switch and any early `continue` so an OAuth2 scheme with
+		// a JWT/Bearer-like name cannot bypass it. HTTP schemes are exempt.
+		if (strings.Contains(lower, "jwt") || strings.Contains(lower, "bearer")) && scheme.Type != "http" {
+			out = append(out, newRule24Violation(filePath, name, sev,
+				`Security scheme %q should use type "http" when representing JWT/Bearer authentication.`))
+		}
+
 		switch scheme.Type {
 		case "http":
 			if scheme.Scheme == "" {
@@ -373,17 +382,40 @@ func checkRule24(filePath string, doc *openapi3.T, opts AuditOptions) []Violatio
 					`Security scheme %q of type "oauth2" must define at least one OAuth flow.`))
 				continue
 			}
-			flows := []*openapi3.OAuthFlow{
-				scheme.Flows.AuthorizationCode,
-				scheme.Flows.ClientCredentials,
-				scheme.Flows.Implicit,
-				scheme.Flows.Password,
+			// Validate the URLs required by each configured flow type while
+			// retaining flow type information. Required URLs per the
+			// OpenAPI OAuth2 flow object:
+			//   implicit        -> authorizationUrl
+			//   authorizationCode -> authorizationUrl, tokenUrl
+			//   password        -> tokenUrl
+			//   clientCredentials -> tokenUrl
+			flowChecks := []struct {
+				flow     *openapi3.OAuthFlow
+				flowType string
+				authURL  bool
+				tokenURL bool
+			}{
+				{scheme.Flows.AuthorizationCode, "authorizationCode", true, true},
+				{scheme.Flows.ClientCredentials, "clientCredentials", false, true},
+				{scheme.Flows.Implicit, "implicit", true, false},
+				{scheme.Flows.Password, "password", false, true},
 			}
-			for _, flow := range flows {
-				if flow == nil {
+			for _, fc := range flowChecks {
+				if fc.flow == nil {
 					continue
 				}
-				if len(flow.Scopes) == 0 {
+				if fc.authURL && fc.flow.AuthorizationURL == "" {
+					out = append(out, newRule24Violation(filePath, name, sev,
+						`OAuth2 security scheme %q flow %q must define "authorizationUrl".`))
+				}
+				if fc.tokenURL && fc.flow.TokenURL == "" {
+					out = append(out, newRule24Violation(filePath, name, sev,
+						`OAuth2 security scheme %q flow %q must define "tokenUrl".`))
+				}
+				// Finding 1: nil scopes are rejected; explicitly empty but
+				// non-nil scopes maps are accepted (aligned with the OpenAPI
+				// model where scopes is a map and an empty map is valid).
+				if fc.flow.Scopes == nil {
 					out = append(out, newRule24Violation(filePath, name, sev,
 						`OAuth2 security scheme %q must define at least one scope.`))
 					break
@@ -395,17 +427,17 @@ func checkRule24(filePath string, doc *openapi3.T, opts AuditOptions) []Violatio
 					`Security scheme %q of type "openIdConnect" must define a non-empty "openIdConnectUrl".`))
 			}
 		default:
-			// Unknown scheme types are not flagged here; the OpenAPI loader
-			// rejects invalid types at load time.
-		}
-
-		// JWT/Bearer-named schemes (names containing "jwt" or "bearer",
-		// case-insensitively) must use type "http". This is checked
-		// orthogonally to the type switch so a scheme typed otherwise is
-		// flagged once regardless of which branch ran.
-		if (strings.Contains(lower, "jwt") || strings.Contains(lower, "bearer")) && scheme.Type != "http" {
-			out = append(out, newRule24Violation(filePath, name, sev,
-				`Security scheme %q should use type "http" when representing JWT/Bearer authentication.`))
+			// Report missing or unsupported security scheme types explicitly
+			// through Rule 24 instead of silently accepting them. Unresolved
+			// references (ref.Value == nil) are skipped above and are not
+			// treated as invalid scheme definitions here.
+			if scheme.Type == "" {
+				out = append(out, newRule24Violation(filePath, name, sev,
+					`Security scheme %q must define a "type".`))
+			} else {
+				out = append(out, newRule24Violation(filePath, name, sev,
+					`Security scheme %q uses unsupported type %q. Supported types: apiKey, http, oauth2, openIdConnect.`))
+			}
 		}
 	}
 	return out

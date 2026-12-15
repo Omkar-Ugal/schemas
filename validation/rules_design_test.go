@@ -1228,6 +1228,347 @@ func TestCheckRule24_HTTPNegotiateRejected(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
+// Rule 24: OAuth2 scopes (Finding 1) - nil vs empty vs populated
+// ---------------------------------------------------------------------------
+
+// oauth2SingleFlowDoc builds a doc with a single OAuth2 flow of the given
+// type, populated with the supplied flow value.
+func oauth2SingleFlowDoc(flowType string, flow *openapi3.OAuthFlow) *openapi3.T {
+	flows := &openapi3.OAuthFlows{}
+	switch flowType {
+	case "authorizationCode":
+		flows.AuthorizationCode = flow
+	case "clientCredentials":
+		flows.ClientCredentials = flow
+	case "implicit":
+		flows.Implicit = flow
+	case "password":
+		flows.Password = flow
+	}
+	return &openapi3.T{
+		OpenAPI: "3.0.0",
+		Info:    &openapi3.Info{Title: "Test", Version: "v1"},
+		Paths:   openapi3.NewPaths(),
+		Components: &openapi3.Components{
+			SecuritySchemes: openapi3.SecuritySchemes{
+				"oauth2": &openapi3.SecuritySchemeRef{
+					Value: &openapi3.SecurityScheme{
+						Type:  "oauth2",
+						Flows: flows,
+					},
+				},
+			},
+		},
+	}
+}
+
+func TestCheckRule24_OAuth2NilScopesRejected(t *testing.T) {
+	doc := oauth2SingleFlowDoc("clientCredentials", &openapi3.OAuthFlow{
+		TokenURL: "https://example.com/token",
+		Scopes:   nil,
+	})
+	vs := checkRule24("api.yml", doc, AuditOptions{})
+	if len(vs) != 1 {
+		t.Fatalf("expected 1 violation for nil scopes, got %d: %+v", len(vs), vs)
+	}
+	if !strings.Contains(vs[0].Message, "at least one scope") {
+		t.Errorf("expected scope violation, got %q", vs[0].Message)
+	}
+}
+
+func TestCheckRule24_OAuth2EmptyScopesAccepted(t *testing.T) {
+	// Explicitly empty but non-nil scopes maps are valid per the OpenAPI model.
+	doc := oauth2SingleFlowDoc("clientCredentials", &openapi3.OAuthFlow{
+		TokenURL: "https://example.com/token",
+		Scopes:   map[string]string{},
+	})
+	vs := checkRule24("api.yml", doc, AuditOptions{})
+	if len(vs) != 0 {
+		t.Fatalf("expected 0 violations for empty non-nil scopes, got %d: %+v", len(vs), vs)
+	}
+}
+
+func TestCheckRule24_OAuth2PopulatedScopesAccepted(t *testing.T) {
+	doc := oauth2SingleFlowDoc("clientCredentials", &openapi3.OAuthFlow{
+		TokenURL: "https://example.com/token",
+		Scopes:   map[string]string{"read": "Read access"},
+	})
+	vs := checkRule24("api.yml", doc, AuditOptions{})
+	if len(vs) != 0 {
+		t.Fatalf("expected 0 violations for populated scopes, got %d: %+v", len(vs), vs)
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Rule 24: OAuth2 flow URL validation (Finding 2)
+// ---------------------------------------------------------------------------
+
+func TestCheckRule24_OAuth2FlowURLs(t *testing.T) {
+	tests := []struct {
+		name      string
+		flowType  string
+		flow      *openapi3.OAuthFlow
+		wantCount int
+	}{
+		{
+			name:     "implicit missing authorizationUrl",
+			flowType: "implicit",
+			flow:     &openapi3.OAuthFlow{Scopes: map[string]string{"read": "r"}},
+			// authorizationUrl required, missing -> 1 violation
+			wantCount: 1,
+		},
+		{
+			name:     "implicit valid",
+			flowType: "implicit",
+			flow: &openapi3.OAuthFlow{
+				AuthorizationURL: "https://example.com/auth",
+				Scopes:           map[string]string{"read": "r"},
+			},
+			wantCount: 0,
+		},
+		{
+			name:     "authorizationCode missing authorizationUrl",
+			flowType: "authorizationCode",
+			flow: &openapi3.OAuthFlow{
+				TokenURL: "https://example.com/token",
+				Scopes:   map[string]string{"read": "r"},
+			},
+			wantCount: 1,
+		},
+		{
+			name:     "authorizationCode missing tokenUrl",
+			flowType: "authorizationCode",
+			flow: &openapi3.OAuthFlow{
+				AuthorizationURL: "https://example.com/auth",
+				Scopes:           map[string]string{"read": "r"},
+			},
+			wantCount: 1,
+		},
+		{
+			name:     "authorizationCode valid",
+			flowType: "authorizationCode",
+			flow: &openapi3.OAuthFlow{
+				AuthorizationURL: "https://example.com/auth",
+				TokenURL:         "https://example.com/token",
+				Scopes:           map[string]string{"read": "r"},
+			},
+			wantCount: 0,
+		},
+		{
+			name:      "password missing tokenUrl",
+			flowType:  "password",
+			flow:      &openapi3.OAuthFlow{Scopes: map[string]string{"read": "r"}},
+			wantCount: 1,
+		},
+		{
+			name:     "password valid",
+			flowType: "password",
+			flow: &openapi3.OAuthFlow{
+				TokenURL: "https://example.com/token",
+				Scopes:   map[string]string{"read": "r"},
+			},
+			wantCount: 0,
+		},
+		{
+			name:      "clientCredentials missing tokenUrl",
+			flowType:  "clientCredentials",
+			flow:      &openapi3.OAuthFlow{Scopes: map[string]string{"read": "r"}},
+			wantCount: 1,
+		},
+		{
+			name:     "clientCredentials valid",
+			flowType: "clientCredentials",
+			flow: &openapi3.OAuthFlow{
+				TokenURL: "https://example.com/token",
+				Scopes:   map[string]string{"read": "r"},
+			},
+			wantCount: 0,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			doc := oauth2SingleFlowDoc(tt.flowType, tt.flow)
+			vs := checkRule24("api.yml", doc, AuditOptions{})
+			if len(vs) != tt.wantCount {
+				t.Fatalf("flow %q: expected %d violations, got %d: %+v", tt.flowType, tt.wantCount, len(vs), vs)
+			}
+			for _, v := range vs {
+				if v.RuleNumber != 24 {
+					t.Errorf("expected rule 24, got %d", v.RuleNumber)
+				}
+			}
+		})
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Rule 24: Unsupported or missing security scheme types (Finding 3)
+// ---------------------------------------------------------------------------
+
+func TestCheckRule24_MissingTypeReported(t *testing.T) {
+	doc := &openapi3.T{
+		OpenAPI: "3.0.0",
+		Info:    &openapi3.Info{Title: "Test", Version: "v1"},
+		Paths:   openapi3.NewPaths(),
+		Components: &openapi3.Components{
+			SecuritySchemes: openapi3.SecuritySchemes{
+				"noType": &openapi3.SecuritySchemeRef{
+					Value: &openapi3.SecurityScheme{},
+				},
+			},
+		},
+	}
+	vs := checkRule24("api.yml", doc, AuditOptions{})
+	if len(vs) != 1 {
+		t.Fatalf("expected 1 violation for missing type, got %d: %+v", len(vs), vs)
+	}
+	if !strings.Contains(vs[0].Message, `must define a "type"`) {
+		t.Errorf("expected missing-type violation, got %q", vs[0].Message)
+	}
+}
+
+func TestCheckRule24_UnsupportedTypeReported(t *testing.T) {
+	doc := &openapi3.T{
+		OpenAPI: "3.0.0",
+		Info:    &openapi3.Info{Title: "Test", Version: "v1"},
+		Paths:   openapi3.NewPaths(),
+		Components: &openapi3.Components{
+			SecuritySchemes: openapi3.SecuritySchemes{
+				"weird": &openapi3.SecuritySchemeRef{
+					Value: &openapi3.SecurityScheme{Type: "foo"},
+				},
+			},
+		},
+	}
+	vs := checkRule24("api.yml", doc, AuditOptions{})
+	if len(vs) != 1 {
+		t.Fatalf("expected 1 violation for unsupported type, got %d: %+v", len(vs), vs)
+	}
+	if !strings.Contains(vs[0].Message, `unsupported type`) {
+		t.Errorf("expected unsupported-type violation, got %q", vs[0].Message)
+	}
+}
+
+func TestCheckRule24_SupportedTypesNoTypeViolation(t *testing.T) {
+	for _, typ := range []string{"apiKey", "http", "oauth2", "openIdConnect"} {
+		doc := &openapi3.T{
+			OpenAPI: "3.0.0",
+			Info:    &openapi3.Info{Title: "Test", Version: "v1"},
+			Paths:   openapi3.NewPaths(),
+			Components: &openapi3.Components{
+				SecuritySchemes: openapi3.SecuritySchemes{
+					"scheme": &openapi3.SecuritySchemeRef{
+						Value: &openapi3.SecurityScheme{Type: typ},
+					},
+				},
+			},
+		}
+		vs := checkRule24("api.yml", doc, AuditOptions{})
+		// No "missing type" or "unsupported type" violation should appear for
+		// any supported type (other per-type validation may still apply).
+		foundTypeViolation := false
+		for _, v := range vs {
+			if strings.Contains(v.Message, `must define a "type"`) ||
+				strings.Contains(v.Message, `unsupported type`) {
+				foundTypeViolation = true
+			}
+		}
+		if foundTypeViolation {
+			t.Fatalf("type %q: unexpected type violation: %+v", typ, vs)
+		}
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Rule 24: JWT/Bearer naming check before early exits (Finding 4)
+// ---------------------------------------------------------------------------
+
+func TestCheckRule24_JWTNamedOAuth2CannotBypass(t *testing.T) {
+	// An OAuth2 scheme named "jwtAuth" with missing flows must NOT bypass the
+	// JWT/Bearer naming check just because the oauth2 branch hits `continue`.
+	doc := &openapi3.T{
+		OpenAPI: "3.0.0",
+		Info:    &openapi3.Info{Title: "Test", Version: "v1"},
+		Paths:   openapi3.NewPaths(),
+		Components: &openapi3.Components{
+			SecuritySchemes: openapi3.SecuritySchemes{
+				"jwtAuth": &openapi3.SecuritySchemeRef{
+					Value: &openapi3.SecurityScheme{
+						Type:  "oauth2",
+						Flows: &openapi3.OAuthFlows{},
+					},
+				},
+			},
+		},
+	}
+	vs := checkRule24("api.yml", doc, AuditOptions{})
+	if len(vs) != 2 {
+		t.Fatalf("expected 2 violations (JWT hint + missing flows), got %d: %+v", len(vs), vs)
+	}
+	hasJWTHint := false
+	hasMissingFlows := false
+	for _, v := range vs {
+		if strings.Contains(v.Message, `should use type "http"`) {
+			hasJWTHint = true
+		}
+		if strings.Contains(v.Message, `must define at least one OAuth flow`) {
+			hasMissingFlows = true
+		}
+	}
+	if !hasJWTHint {
+		t.Errorf("expected JWT/Bearer naming violation, got %+v", vs)
+	}
+	if !hasMissingFlows {
+		t.Errorf("expected missing-flows violation, got %+v", vs)
+	}
+}
+
+func TestCheckRule24_BearerNamedOAuth2CannotBypass(t *testing.T) {
+	doc := &openapi3.T{
+		OpenAPI: "3.0.0",
+		Info:    &openapi3.Info{Title: "Test", Version: "v1"},
+		Paths:   openapi3.NewPaths(),
+		Components: &openapi3.Components{
+			SecuritySchemes: openapi3.SecuritySchemes{
+				"bearer": &openapi3.SecuritySchemeRef{
+					Value: &openapi3.SecurityScheme{
+						Type:  "oauth2",
+						Flows: &openapi3.OAuthFlows{},
+					},
+				},
+			},
+		},
+	}
+	vs := checkRule24("api.yml", doc, AuditOptions{})
+	if len(vs) != 2 {
+		t.Fatalf("expected 2 violations (JWT hint + missing flows), got %d: %+v", len(vs), vs)
+	}
+}
+
+func TestCheckRule24_JWTNamedHTTPStillExempt(t *testing.T) {
+	// HTTP schemes remain exempt from the JWT/Bearer naming hint.
+	doc := &openapi3.T{
+		OpenAPI: "3.0.0",
+		Info:    &openapi3.Info{Title: "Test", Version: "v1"},
+		Paths:   openapi3.NewPaths(),
+		Components: &openapi3.Components{
+			SecuritySchemes: openapi3.SecuritySchemes{
+				"jwt": &openapi3.SecuritySchemeRef{
+					Value: &openapi3.SecurityScheme{
+						Type:   "http",
+						Scheme: "bearer",
+					},
+				},
+			},
+		},
+	}
+	vs := checkRule24("api.yml", doc, AuditOptions{})
+	if len(vs) != 0 {
+		t.Fatalf("expected 0 violations for JWT-named http scheme, got %d: %+v", len(vs), vs)
+	}
+}
+
+// ---------------------------------------------------------------------------
 // Rule 28: Response codes match method semantics
 // ---------------------------------------------------------------------------
 
