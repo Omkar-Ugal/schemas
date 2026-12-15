@@ -11,6 +11,7 @@ required:
   - subType
   - kind
   - status
+  - organizationId
 properties:
   id:
     $ref: ../../v1beta2/core/api.yml#/components/schemas/Uuid
@@ -30,7 +31,7 @@ properties:
   description:
     x-oapi-codegen-extra-tags:
       db: description
-      json: description
+      json: description,omitempty
     x-order: 3
     type: string
     description: Human-readable description of the connection and its purpose.
@@ -38,7 +39,7 @@ properties:
   url:
     x-oapi-codegen-extra-tags:
       db: url
-      json: url
+      json: url,omitempty
     x-order: 4
     type: string
     format: uri
@@ -55,6 +56,7 @@ properties:
   type:
     x-oapi-codegen-extra-tags:
       db: type
+      gorm: column:type
       json: type
       yaml: type
     x-go-name: ConnectionType
@@ -75,20 +77,9 @@ properties:
       db: kind
     x-order: 8
     type: string
-    description: Connection Kind (meshery, kubernetes, prometheus, grafana, gke, aws, azure, slack, github)
+    description: Connection Kind (meshery, kubernetes, prometheus, grafana, gke, aws, azure, slack, github, desktop)
     maxLength: 255
-  model:
-    $ref: ../../v1beta1/model/api.yml#/components/schemas/ModelDefinition
-    x-go-type: "*modelv1beta1.ModelDefinition"
-    x-go-type-import:
-      path: github.com/meshery/schemas/models/v1beta1/model
-      name: modelv1beta1
-    x-order: 7
-    description: Reference to the specific registered model to which the component belongs and from which model version, category, and other properties may be referenced. Learn more at https://docs.meshery.io/concepts/models
-    x-oapi-codegen-extra-tags:
-      gorm: foreignKey:ModelID;references:ID
-      json: model
-      yaml: model
+
   modelReference:
     $ref: ../../v1beta1/model/api.yml#/components/schemas/ModelReference
     x-go-type: modelv1beta1.ModelReference
@@ -98,16 +89,10 @@ properties:
     x-order: 8
     description: Reference to the specific registered model to which the component belongs and from which model version, category, and other properties may be referenced. Learn more at https://docs.meshery.io/concepts/models
     x-oapi-codegen-extra-tags:
-      gorm: "-"
-  modelId:
-    $ref: ../../v1beta2/core/api.yml#/components/schemas/Uuid
-    description: Foreign key to the model to which the component belongs. Populated by the ORM from the `model_id` column and suppressed on the JSON wire; consumers use the nested `model` object for wire-level access.
-    x-go-name: ModelID
-    x-oapi-codegen-extra-tags:
-      gorm: column:model_id
-      db: model_id
-      yaml: "-"
-      json: "-"
+      gorm: "model_reference"
+      db: "model_reference"
+      json: "modelReference"
+      yaml: "modelReference"
 
   metadata:
     x-oapi-codegen-extra-tags:
@@ -145,6 +130,7 @@ properties:
     $ref: ../../v1beta2/core/api.yml#/components/schemas/ComponentStyles
     x-oapi-codegen-extra-tags:
       gorm: type:bytes;serializer:json
+      db: "-"
       yaml: styles
       json: styles
     x-go-type: core.ComponentStyles
@@ -178,13 +164,14 @@ properties:
     x-go-type-skip-optional-pointer: true
     x-oapi-codegen-extra-tags:
       gorm: type:bytes;serializer:json
+      db: "-"
       json: "transitionMap,omitempty"
     x-order: 18
-  userId:
-    x-go-name: UserID
+  owner:
+    x-go-name: Owner
     x-oapi-codegen-extra-tags:
-      db: user_id
-      json: userId
+      db: owner
+      json: owner
     x-order: 11
     $ref: ../../v1beta2/core/api.yml#/components/schemas/Uuid
     description: User ID who owns this connection
@@ -209,6 +196,25 @@ properties:
       db: deleted_at
       json: deletedAt
     x-order: 14
+  organizationId:
+    $ref: ../../v1beta2/core/api.yml#/components/schemas/Uuid
+    description: >
+      The organization the connection belongs to. The server sets it from
+      the session organization (`X-Current-Orgid`, or the caller's selected
+      organization when that header is absent) when the connection is
+      registered, and keeps it on later updates. Never accepted from clients
+      on connection write payloads. Not marked readOnly: `RegistrantData`
+      inlines this entity into registry registration requests, and readOnly
+      there drops the connection field from the generated RTK client. A
+      value sent on that inlined connection is ignored. With the owner and
+      `metadata.installationId`, it is the deduplication key for `desktop`
+      connections.
+    x-go-name: OrganizationID
+    x-go-type-skip-optional-pointer: true
+    x-oapi-codegen-extra-tags:
+      db: organization_id
+      json: organizationId
+    x-order: 19
   environments:
     type: array
     description: Associated environments for this connection

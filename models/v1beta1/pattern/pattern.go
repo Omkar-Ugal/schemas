@@ -8,6 +8,7 @@ import (
 	"fmt"
 
 	core "github.com/meshery/schemas/models/core"
+	additionalprops "github.com/meshery/schemas/models/internal/additionalprops"
 	catalogv1beta1 "github.com/meshery/schemas/models/v1beta1/catalog"
 	component "github.com/meshery/schemas/models/v1beta1/component"
 	relationship "github.com/meshery/schemas/models/v1beta2/relationship"
@@ -24,7 +25,7 @@ type DesignPreferences struct {
 type CatalogContentClass struct {
 	Class                *string                `json:"class,omitempty" yaml:"class,omitempty"`
 	Description          *string                `json:"description,omitempty" yaml:"description,omitempty"`
-	AdditionalProperties map[string]interface{} `json:"-" yaml:"-"`
+	AdditionalProperties map[string]interface{} `json:"-" yaml:",inline"`
 }
 
 // CatalogContentItem defines model for CatalogContentItem.
@@ -64,16 +65,19 @@ type MesheryFilter map[string]interface{}
 // MesheryPattern defines model for MesheryPattern.
 type MesheryPattern struct {
 	CatalogData *catalogv1beta1.CatalogData `json:"catalogData,omitempty" yaml:"catalogData,omitempty"`
-	CreatedAt   core.Time         `json:"created_at,omitempty" yaml:"created_at,omitempty"`
-	ID          core.Id           `json:"id,omitempty" yaml:"id,omitempty"`
-	Location    core.MapObject    `json:"location,omitempty" yaml:"location,omitempty"`
-	Name        core.Text         `json:"name,omitempty" yaml:"name,omitempty"`
+	CreatedAt   core.Time                   `json:"created_at,omitempty" yaml:"created_at,omitempty"`
+	ID          core.Id                     `json:"id,omitempty" yaml:"id,omitempty"`
+	Location    core.MapObject              `json:"location,omitempty" yaml:"location,omitempty"`
+	Name        core.Text                   `json:"name,omitempty" yaml:"name,omitempty"`
+
+	// OrganizationId A Universally Unique Identifier used to uniquely identify entities in Meshery. The UUID core definition is used across different schemas.
+	OrganizationID *core.Uuid `db:"organization_id" json:"organizationId,omitempty" yaml:"organizationId,omitempty"`
 
 	// PatternFile Designs are your primary tool for collaborative authorship of your infrastructure, workflow, and processes.
-	PatternFile *PatternFile      `json:"patternFile,omitempty" yaml:"patternFile,omitempty"`
-	UpdatedAt   core.Time `json:"updated_at,omitempty" yaml:"updated_at,omitempty"`
-	UserId      core.Id   `json:"user_id,omitempty" yaml:"user_id,omitempty"`
-	Visibility  core.Text `json:"visibility,omitempty" yaml:"visibility,omitempty"`
+	PatternFile *PatternFile `json:"patternFile,omitempty" yaml:"patternFile,omitempty"`
+	UpdatedAt   core.Time    `json:"updated_at,omitempty" yaml:"updated_at,omitempty"`
+	UserId      core.Id      `json:"user_id,omitempty" yaml:"user_id,omitempty"`
+	Visibility  core.Text    `json:"visibility,omitempty" yaml:"visibility,omitempty"`
 }
 
 // MesheryPatternDeleteRequestBody defines model for MesheryPatternDeleteRequestBody.
@@ -118,11 +122,11 @@ type MesheryPatternPage struct {
 
 // MesheryPatternRequestBody defines model for MesheryPatternRequestBody.
 type MesheryPatternRequestBody struct {
-	Name        *string               `json:"name,omitempty" yaml:"name,omitempty"`
-	Path        core.Text     `json:"path,omitempty" yaml:"path,omitempty"`
-	PatternData *MesheryPattern       `json:"patternData,omitempty" yaml:"patternData,omitempty"`
-	Save        *bool                 `json:"save,omitempty" yaml:"save,omitempty"`
-	Url         core.Endpoint `json:"url,omitempty" yaml:"url,omitempty"`
+	Name        *string         `json:"name,omitempty" yaml:"name,omitempty"`
+	Path        core.Text       `json:"path,omitempty" yaml:"path,omitempty"`
+	PatternData *MesheryPattern `json:"patternData,omitempty" yaml:"patternData,omitempty"`
+	Save        *bool           `json:"save,omitempty" yaml:"save,omitempty"`
+	Url         core.Endpoint   `json:"url,omitempty" yaml:"url,omitempty"`
 }
 
 // PatternFile Designs are your primary tool for collaborative authorship of your infrastructure, workflow, and processes.
@@ -137,8 +141,8 @@ type PatternFile struct {
 	SchemaVersion core.VersionString `json:"schemaVersion" yaml:"schemaVersion"`
 
 	// Version A valid semantic version string between 5 and 100 characters. The pattern allows for a major.minor.patch version followed by an optional pre-release tag like '-alpha' or '-beta.2' and an optional build metadata tag like '+build.1'.
-	Version  core.SemverString `json:"version" yaml:"version"`
-	Metadata *PatternFile_Metadata     `json:"metadata,omitempty" yaml:"metadata,omitempty"`
+	Version  core.SemverString     `json:"version" yaml:"version"`
+	Metadata *PatternFile_Metadata `json:"metadata,omitempty" yaml:"metadata,omitempty"`
 
 	// Components A list of one or more component declarations.
 	Components []*component.ComponentDefinition `json:"components" yaml:"components"`
@@ -154,7 +158,7 @@ type PatternFile struct {
 type PatternFile_Metadata struct {
 	// ResolvedAliases Map of resolved aliases present in the design
 	ResolvedAliases      *map[string]core.ResolvedAlias `json:"resolvedAliases,omitempty" yaml:"resolvedAliases,omitempty"`
-	AdditionalProperties map[string]interface{}         `json:"-" yaml:"-"`
+	AdditionalProperties map[string]interface{}         `json:"-" yaml:",inline"`
 }
 
 // ResourceAccessActorsResponse defines model for ResourceAccessActorsResponse.
@@ -397,4 +401,16 @@ func (t MesheryPatternImportRequestBody) MarshalJSON() ([]byte, error) {
 func (t *MesheryPatternImportRequestBody) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
+}
+
+// MarshalYAML encodes AdditionalProperties as MarshalJSON does.
+func (a CatalogContentClass) MarshalYAML() (interface{}, error) {
+	type yamlFields CatalogContentClass
+	return additionalprops.MarshalYAML(yamlFields(a))
+}
+
+// MarshalYAML encodes AdditionalProperties as MarshalJSON does.
+func (a PatternFile_Metadata) MarshalYAML() (interface{}, error) {
+	type yamlFields PatternFile_Metadata
+	return additionalprops.MarshalYAML(yamlFields(a))
 }

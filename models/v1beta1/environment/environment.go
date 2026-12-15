@@ -4,8 +4,8 @@
 package environment
 
 import (
+	"github.com/gofrs/uuid"
 	"github.com/meshery/schemas/models/core"
-	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
 // Environment Environments allow you to logically group related Connections and their associated Credentials. Learn more at https://docs.meshery.io/concepts/logical/environments
@@ -74,10 +74,10 @@ type EnvironmentConnectionsPage struct {
 // EnvironmentPage defines model for EnvironmentPage.
 type EnvironmentPage struct {
 	// Environments Environments associated with this resource.
-	Environments []Environment       `json:"environments,omitempty" yaml:"environments,omitempty"`
-	Page         core.Number `json:"page,omitempty" yaml:"page,omitempty"`
-	PageSize     core.Number `json:"page_size,omitempty" yaml:"page_size,omitempty"`
-	TotalCount   core.Number `json:"total_count,omitempty" yaml:"total_count,omitempty"`
+	Environments []Environment `json:"environments,omitempty" yaml:"environments,omitempty"`
+	Page         core.Number   `json:"page,omitempty" yaml:"page,omitempty"`
+	PageSize     core.Number   `json:"page_size,omitempty" yaml:"page_size,omitempty"`
+	TotalCount   core.Number   `json:"total_count,omitempty" yaml:"total_count,omitempty"`
 }
 
 // EnvironmentPayload defines model for EnvironmentPayload.
@@ -86,7 +86,7 @@ type EnvironmentPayload struct {
 	Name        core.Text `json:"name" yaml:"name"`
 
 	// OrgId Select an organization in which you want to create this new environment. Keep in mind that the organization cannot be changed after creation.
-	OrgId openapi_types.UUID `json:"organization_id" yaml:"organization_id"`
+	OrgId uuid.UUID `json:"organization_id" yaml:"organization_id"`
 }
 
 // EnvironmentId defines model for environmentId.

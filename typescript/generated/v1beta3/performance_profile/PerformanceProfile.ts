@@ -136,7 +136,7 @@ export interface components {
              * Format: uuid
              * @description User ID of the profile owner.
              */
-            userId: string;
+            owner: string;
             /**
              * Format: uuid
              * @description Optional schedule ID associated with this performance profile. Null when the profile is not bound to a recurring schedule.
@@ -197,7 +197,7 @@ export interface components {
              * Format: uuid
              * @description Owner user ID. When omitted, the server infers it from the authenticated user.
              */
-            userId?: string;
+            owner?: string;
             /**
              * Format: uuid
              * @description Optional schedule ID associating the profile with a recurring run.
@@ -249,7 +249,7 @@ export interface components {
                  * Format: uuid
                  * @description User ID of the profile owner.
                  */
-                userId: string;
+                owner: string;
                 /**
                  * Format: uuid
                  * @description Optional schedule ID associated with this performance profile. Null when the profile is not bound to a recurring schedule.
@@ -337,7 +337,7 @@ export interface components {
              * Format: uuid
              * @description A Universally Unique Identifier used to uniquely identify entities in Meshery. The UUID core definition is used across different schemas.
              */
-            userId?: string;
+            owner?: string;
             /**
              * Format: date-time
              * @description Timestamp when the performance result was created.
@@ -396,7 +396,7 @@ export interface components {
                  * Format: uuid
                  * @description A Universally Unique Identifier used to uniquely identify entities in Meshery. The UUID core definition is used across different schemas.
                  */
-                userId?: string;
+                owner?: string;
                 /**
                  * Format: date-time
                  * @description Timestamp when the performance result was created.
@@ -544,7 +544,7 @@ export interface components {
         /** @description Get ordered responses */
         order: string;
         /** @description Get responses by page */
-        page: string;
+        page: number;
         /** @description Get responses by pagesize */
         pagesize: string;
         /** @description Start date for filtering results by test start time, in YYYY-MM-DD format. */
@@ -568,7 +568,7 @@ export interface components {
                      * Format: uuid
                      * @description Owner user ID. When omitted, the server infers it from the authenticated user.
                      */
-                    userId?: string;
+                    owner?: string;
                     /**
                      * Format: uuid
                      * @description Optional schedule ID associating the profile with a recurring run.
@@ -611,7 +611,7 @@ export interface operations {
         parameters: {
             query?: {
                 /** @description Get responses by page */
-                page?: string;
+                page?: number;
                 /** @description Get responses by pagesize */
                 pagesize?: string;
                 /** @description Get responses that match search param value */
@@ -651,7 +651,7 @@ export interface operations {
                              * Format: uuid
                              * @description User ID of the profile owner.
                              */
-                            userId: string;
+                            owner: string;
                             /**
                              * Format: uuid
                              * @description Optional schedule ID associated with this performance profile. Null when the profile is not bound to a recurring schedule.
@@ -753,7 +753,7 @@ export interface operations {
                      * Format: uuid
                      * @description Owner user ID. When omitted, the server infers it from the authenticated user.
                      */
-                    userId?: string;
+                    owner?: string;
                     /**
                      * Format: uuid
                      * @description Optional schedule ID associating the profile with a recurring run.
@@ -805,7 +805,7 @@ export interface operations {
                          * Format: uuid
                          * @description User ID of the profile owner.
                          */
-                        userId: string;
+                        owner: string;
                         /**
                          * Format: uuid
                          * @description Optional schedule ID associated with this performance profile. Null when the profile is not bound to a recurring schedule.
@@ -914,7 +914,7 @@ export interface operations {
                          * Format: uuid
                          * @description User ID of the profile owner.
                          */
-                        userId: string;
+                        owner: string;
                         /**
                          * Format: uuid
                          * @description Optional schedule ID associated with this performance profile. Null when the profile is not bound to a recurring schedule.
@@ -1027,7 +1027,7 @@ export interface operations {
                      * Format: uuid
                      * @description Owner user ID. When omitted, the server infers it from the authenticated user.
                      */
-                    userId?: string;
+                    owner?: string;
                     /**
                      * Format: uuid
                      * @description Optional schedule ID associating the profile with a recurring run.
@@ -1079,7 +1079,7 @@ export interface operations {
                          * Format: uuid
                          * @description User ID of the profile owner.
                          */
-                        userId: string;
+                        owner: string;
                         /**
                          * Format: uuid
                          * @description Optional schedule ID associated with this performance profile. Null when the profile is not bound to a recurring schedule.
@@ -1228,7 +1228,7 @@ export interface operations {
         parameters: {
             query?: {
                 /** @description Get responses by page */
-                page?: string;
+                page?: number;
                 /** @description Get responses by pagesize */
                 pagesize?: string;
                 /** @description Get responses that match search param value */
@@ -1297,7 +1297,7 @@ export interface operations {
                              * Format: uuid
                              * @description A Universally Unique Identifier used to uniquely identify entities in Meshery. The UUID core definition is used across different schemas.
                              */
-                            userId?: string;
+                            owner?: string;
                             /**
                              * Format: date-time
                              * @description Timestamp when the performance result was created.
@@ -1408,7 +1408,7 @@ export interface operations {
                          * Format: uuid
                          * @description A Universally Unique Identifier used to uniquely identify entities in Meshery. The UUID core definition is used across different schemas.
                          */
-                        userId?: string;
+                        owner?: string;
                         /**
                          * Format: date-time
                          * @description Timestamp when the performance result was created.
@@ -1464,7 +1464,7 @@ export interface operations {
         parameters: {
             query?: {
                 /** @description Get responses by page */
-                page?: string;
+                page?: number;
                 /** @description Get responses by pagesize */
                 pagesize?: string;
                 /** @description Get responses that match search param value */
@@ -1534,7 +1534,7 @@ export interface operations {
                              * Format: uuid
                              * @description A Universally Unique Identifier used to uniquely identify entities in Meshery. The UUID core definition is used across different schemas.
                              */
-                            userId?: string;
+                            owner?: string;
                             /**
                              * Format: date-time
                              * @description Timestamp when the performance result was created.

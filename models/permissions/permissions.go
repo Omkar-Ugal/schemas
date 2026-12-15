@@ -1,12 +1,12 @@
 // Package permissions contains auto-generated permission key constants.
-// This file is generated from permissions.csv - DO NOT EDIT MANUALLY.
+// This file is generated from permissions.csv and build/oauth-verified-clients.json - DO NOT EDIT MANUALLY.
 // To regenerate, run: node build/generate-permission-golang.js
 package permissions
+
 import "github.com/gofrs/uuid"
 
 // Index ID used to generate this file
-const IndexID = "bd27d055e4e03465590fe03b3c10ab61dadbec9fe1fe43b128260ae673d55044"
-
+const IndexID = "519d12a1cf9f2eb4f12c23c57ec823beb724eb88bed1a4982288b2dffcb31ee0"
 
 // PermissionKey represents a permission key identifier.
 type PermissionKey uuid.UUID
@@ -33,8 +33,8 @@ var (
 	// AccountManagementEditAccount - Update details of your user account.
 	AccountManagementEditAccount = PermissionKey(uuid.Must(uuid.FromString("f5e6bb39-c89a-4172-86f9-14a4a59792c1")))
 
-	// AccountManagementResetPasword - Perform a password reset for your user account.
-	AccountManagementResetPasword = PermissionKey(uuid.Must(uuid.FromString("ec8a4b2e-8323-4a96-86ef-ec7be8f58ef1")))
+	// AccountManagementResetPassword - Perform a password reset for your user account.
+	AccountManagementResetPassword = PermissionKey(uuid.Must(uuid.FromString("ec8a4b2e-8323-4a96-86ef-ec7be8f58ef1")))
 
 	// AccountManagementDeleteAccount - Delete your user account.
 	AccountManagementDeleteAccount = PermissionKey(uuid.Must(uuid.FromString("bbcb024b-78eb-48b0-8e99-f74d3862fe0f")))
@@ -48,8 +48,8 @@ var (
 	// AccountManagementViewSubcription - List and see details of active and inactive subscriptions.
 	AccountManagementViewSubcription = PermissionKey(uuid.Must(uuid.FromString("9098e61d-deaa-43da-960c-1bc3d5a00495")))
 
-	// AccountManagementManageSubcriptions - Create new subscriptions and update existing subscriptions
-	AccountManagementManageSubcriptions = PermissionKey(uuid.Must(uuid.FromString("01462c43-dfa8-4a5e-805a-267c9b0ec7ec")))
+	// AccountManagementManageSubscriptions - Create new subscriptions and update existing subscriptions
+	AccountManagementManageSubscriptions = PermissionKey(uuid.Must(uuid.FromString("01462c43-dfa8-4a5e-805a-267c9b0ec7ec")))
 
 	// AccountManagementViewPlans - Explore subscription plans and compare their features.
 	AccountManagementViewPlans = PermissionKey(uuid.Must(uuid.FromString("1907bd7a-5055-4e9b-98f6-7e8b720af887")))
@@ -153,8 +153,17 @@ var (
 	// CatalogManagementDeleteWasmFilter - Delete WASM filter permanently from catalog.
 	CatalogManagementDeleteWasmFilter = PermissionKey(uuid.Must(uuid.FromString("9225d5a7-7255-49be-9233-daeabefae306")))
 
-	// CatalogManagementWasmFilterAndFilter - Import, Unpublish, Publish, Download, Edit, Clone, Delete, Details of WASM Filter
-	CatalogManagementWasmFilterAndFilter = PermissionKey(uuid.Must(uuid.FromString("61a6f8f6-75f0-4bf6-9b04-09062f5731cc")))
+	// CatalogManagementViewContentItems - View the content items of the organization
+	CatalogManagementViewContentItems = PermissionKey(uuid.Must(uuid.FromString("5cd87dc9-02c6-44a0-a019-281f7295ad08")))
+
+	// CatalogManagementCreateContentItem - Create a content item in the organization
+	CatalogManagementCreateContentItem = PermissionKey(uuid.Must(uuid.FromString("5fb97ae1-49ed-490c-b17a-377bf5558585")))
+
+	// CatalogManagementEditContentItem - Edit a content item of the organization
+	CatalogManagementEditContentItem = PermissionKey(uuid.Must(uuid.FromString("06858261-c7eb-464a-a4b7-e29792a7ae54")))
+
+	// CatalogManagementDeleteContentItem - Delete a content item of the organization
+	CatalogManagementDeleteContentItem = PermissionKey(uuid.Must(uuid.FromString("129d0297-1091-40e4-8d4a-5262b3378305")))
 
 	// CollaborationInviteAnyMesheryCloudUserOrAllMesheryUsers - Invite any Meshery Cloud user, or all Meshery users, to work with you on a public design that control – including making changes and releasing new versions.
 	CollaborationInviteAnyMesheryCloudUserOrAllMesheryUsers = PermissionKey(uuid.Must(uuid.FromString("ccc4bc8d-f484-42b3-8a62-2667284605c3")))
@@ -204,9 +213,6 @@ var (
 	// ExtensibilitySwaggerIntegration - No description available
 	ExtensibilitySwaggerIntegration = PermissionKey(uuid.Must(uuid.FromString("045f4c47-95d7-4ee7-923e-b069faa75640")))
 
-	// ExtensibilityNamespacedCustomResolvers - No description available
-	ExtensibilityNamespacedCustomResolvers = PermissionKey(uuid.Must(uuid.FromString("192cd281-234a-4127-b8a8-3e6f10d9e730")))
-
 	// ExtensibilityAdapters - Extend Meshery's capabilities behind a gRPC interface for Model registration and operation invocation
 	ExtensibilityAdapters = PermissionKey(uuid.Must(uuid.FromString("65150884-c617-4aa4-bb0f-09dd0532bb83")))
 
@@ -231,6 +237,9 @@ var (
 	// ExtensibilityInstallExtension - Install or enable or disabble extensions in Meshery
 	ExtensibilityInstallExtension = PermissionKey(uuid.Must(uuid.FromString("24f41e98-7ce1-40c4-a82d-4ae0294d237d")))
 
+	// ExtensibilityUninstallExtension - Uninstall extension from Meshery
+	ExtensibilityUninstallExtension = PermissionKey(uuid.Must(uuid.FromString("d25e0950-bcd5-4f31-9d19-26c91d17d89b")))
+
 	// ExtensibilityViewMesheryUserPreferences - View all user preferences in Meshery UI
 	ExtensibilityViewMesheryUserPreferences = PermissionKey(uuid.Must(uuid.FromString("cdec6212-bbbf-4cab-b10d-76d12bee7e56")))
 
@@ -250,13 +259,13 @@ var (
 	GitopsBitbucket = PermissionKey(uuid.Must(uuid.FromString("9f236c99-b2ec-4474-9ec8-7c3f8a09e63e")))
 
 	// GitopsGithub - Initiate deployment with creation of pull request
-	GitopsGithub = PermissionKey(uuid.Must(uuid.FromString("9f236c99-b2ec-4474-9ec8-7c3f8a09e63e")))
+	GitopsGithub = PermissionKey(uuid.Must(uuid.FromString("9f236c99-b2ec-4474-9ec8-7c3f8a09e6aa")))
 
 	// GitopsGitlab - Initiate deployment with creation of pull request
-	GitopsGitlab = PermissionKey(uuid.Must(uuid.FromString("9f236c99-b2ec-4474-9ec8-7c3f8a09e63e")))
+	GitopsGitlab = PermissionKey(uuid.Must(uuid.FromString("9f236c99-b2ec-4474-9ec8-7c3f8a09e6bb")))
 
 	// GitopsArgoevents - Initiate deployment with creation of pull request
-	GitopsArgoevents = PermissionKey(uuid.Must(uuid.FromString("81287ea7-5e3f-480c-8b2e-211d62d08797")))
+	GitopsArgoevents = PermissionKey(uuid.Must(uuid.FromString("81287ea7-5e3f-480c-8b2e-211d62d087c7")))
 
 	// GitopsWebhook - Signal pass or fail: to proceed or rollback a deployment
 	GitopsWebhook = PermissionKey(uuid.Must(uuid.FromString("b2b183bd-9aff-469e-9c65-8027b75999aa")))
@@ -303,10 +312,10 @@ var (
 	// IdentityAccessManagementMesheryAsAnIdp - Own and control the user accounts of your enterprise members through your identity provider (IdP).
 	IdentityAccessManagementMesheryAsAnIdp = PermissionKey(uuid.Must(uuid.FromString("0b3313eb-5c77-4dba-9074-122cfb01bf55")))
 
-	// IdentityAccessManagementViewUserPublicProfile - See public user profile details, public activities and public resources. 
+	// IdentityAccessManagementViewUserPublicProfile - See public user profile details, public activities and public resources.
 	IdentityAccessManagementViewUserPublicProfile = PermissionKey(uuid.Must(uuid.FromString("daded1e9-ff0f-4259-86ac-e168fd5565d4")))
 
-	// IdentityAccessManagementViewUserSettings - See private user profile details, private activities and private resources. 
+	// IdentityAccessManagementViewUserSettings - See private user profile details, private activities and private resources.
 	IdentityAccessManagementViewUserSettings = PermissionKey(uuid.Must(uuid.FromString("e00cae57-6dc6-41ac-b174-f3b01b4adce0")))
 
 	// IdentityAccessManagementViewAllUsers - See all teams within an organization. See all members of all teams.
@@ -420,8 +429,11 @@ var (
 	// IdentityAccessManagementManageInvitations - Create, update , delete and manage invitations to your organization
 	IdentityAccessManagementManageInvitations = PermissionKey(uuid.Must(uuid.FromString("0204fb47-b120-4074-83db-984d595d9f69")))
 
-	// IdentityAccessManagementRoles - No description available
-	IdentityAccessManagementRoles = PermissionKey(uuid.Must(uuid.FromString("9a84a5d0-0a16-11ee-be56-0242ac120002")))
+	// IdentityAccessManagementAllOrgSelector - Ability to use all selector to filter view
+	IdentityAccessManagementAllOrgSelector = PermissionKey(uuid.Must(uuid.FromString("17447fb0-be46-1497-1366-c34e24920f22")))
+
+	// IdentityAccessManagementViewAllRoles - No description available
+	IdentityAccessManagementViewAllRoles = PermissionKey(uuid.Must(uuid.FromString("9a84a5d0-0a16-11ee-be56-0242ac120002")))
 
 	// IdentityAccessManagementAssignUserRoles - No description available
 	IdentityAccessManagementAssignUserRoles = PermissionKey(uuid.Must(uuid.FromString("9a84a76a-0a16-11ee-be56-0242ac120002")))
@@ -510,6 +522,9 @@ var (
 	// LifecycleManagementDeleteAConnection - Delete a connection
 	LifecycleManagementDeleteAConnection = PermissionKey(uuid.Must(uuid.FromString("61afb8c2-cda6-4175-aad9-74ff87fed323")))
 
+	// LifecycleManagementEditConnection - Reconfigure the existing connection or edit the connection information
+	LifecycleManagementEditConnection = PermissionKey(uuid.Must(uuid.FromString("5385852a-8cb7-498c-b3a6-9a0059c25017")))
+
 	// MesherySystemStreamlinedCi - No description available
 	MesherySystemStreamlinedCi = PermissionKey(uuid.Must(uuid.FromString("ff2ea71f-2e28-4b21-89ef-352c509b1247")))
 
@@ -561,6 +576,21 @@ var (
 	// MesherySystemResetDatabase - Reset Meshery database
 	MesherySystemResetDatabase = PermissionKey(uuid.Must(uuid.FromString("84fc402c-f33e-4a21-a0e3-e14f9e20b125")))
 
+	// MesherySystemImportModel - Import a model into the capabilities registry
+	MesherySystemImportModel = PermissionKey(uuid.Must(uuid.FromString("9e412481-744f-4676-bb1c-f40ce9e6c8f8")))
+
+	// MesherySystemCreateModel - Create a new model in the capabilities registry
+	MesherySystemCreateModel = PermissionKey(uuid.Must(uuid.FromString("272a1166-a023-43e8-9e27-2cd8054115bb")))
+
+	// MesherySystemCreateRelationship - Create a new relationship definition in the capabilities registry
+	MesherySystemCreateRelationship = PermissionKey(uuid.Must(uuid.FromString("60609c21-88b1-4913-8102-5d9d0fa90953")))
+
+	// MesherySystemViewControllersConfig - View server-wide defaults for Meshery Operator MeshSync and Broker
+	MesherySystemViewControllersConfig = PermissionKey(uuid.Must(uuid.FromString("278e5f2f-6eca-4e26-864b-44d4246f3c19")))
+
+	// MesherySystemEditControllersConfig - Edit and save server-wide defaults for Meshery Operator Meshsync and Broker
+	MesherySystemEditControllersConfig = PermissionKey(uuid.Must(uuid.FromString("4ea3ffab-dced-4358-b138-b583d90f0451")))
+
 	// KanvasPlaybackServiceTransactionsScrubOverTheHistoryOfChangesToYourDeployments - No description available
 	KanvasPlaybackServiceTransactionsScrubOverTheHistoryOfChangesToYourDeployments = PermissionKey(uuid.Must(uuid.FromString("83784db9-bb58-4e15-aede-cbac7d01f431")))
 
@@ -576,8 +606,8 @@ var (
 	// KanvasLoadDesignPatternDisplaceCurrentNodesOnCanvas - Like a Google Doc, Designs are a user's primary tool for collaborative authorship of their infrastructure and services. A Design describes all the resources and their properties that users wants for a single deployment based on Meshery’s declarative syntax. This permission grants the user the ability to drag and drop a design onto the canvas to displace the exisitng nodes on canvas.
 	KanvasLoadDesignPatternDisplaceCurrentNodesOnCanvas = PermissionKey(uuid.Must(uuid.FromString("ccd8e0eb-5e2a-45e3-9b3d-3941b60dfed8")))
 
-	// KanvasEditComponentConfugurationRjsfTooltips - In Meshery, a Component is a fundamental building block used to represent and define the infrastructure under management. Each component provides granular and specific support for your infrastructure and applications. This permission grants the user the ability to configure a component currently present on canvas.
-	KanvasEditComponentConfugurationRjsfTooltips = PermissionKey(uuid.Must(uuid.FromString("8154fa61-aca9-4274-bcdd-6f551e9b17eb")))
+	// KanvasEditComponentConfigurationRjsfTooltips - In Meshery, a Component is a fundamental building block used to represent and define the infrastructure under management. Each component provides granular and specific support for your infrastructure and applications. This permission grants the user the ability to configure a component currently present on canvas.
+	KanvasEditComponentConfigurationRjsfTooltips = PermissionKey(uuid.Must(uuid.FromString("8154fa61-aca9-4274-bcdd-6f551e9b17eb")))
 
 	// KanvasConfigureFieldrefs - No description available
 	KanvasConfigureFieldrefs = PermissionKey(uuid.Must(uuid.FromString("4770f8cc-8f58-4da9-89e2-a7e7c2ea4e2f")))
@@ -604,7 +634,7 @@ var (
 	KanvasResetComponentStyles = PermissionKey(uuid.Must(uuid.FromString("faa0cb66-af78-4a6f-84f0-3bfae7254276")))
 
 	// KanvasResizeComponents - A Component is a fundamental building block used to represent and define the infrastructure under management. Each component provides granular and specific support for your infrastructure and applications. This permission grants the user the ability to reset a component to it's initial style.
-	KanvasResizeComponents = PermissionKey(uuid.Must(uuid.FromString("e542cb49-ba5a-43b7-bca2-bce4554ee54d")))
+	KanvasResizeComponents = PermissionKey(uuid.Must(uuid.FromString("faa0cb66-af78-4a6f-84f0-3bfae72542aa")))
 
 	// KanvasDeleteShapes - Kanvas Designer allows users to draw shapes, lines, text, add custom styles, images and icons to represent the components and relationships of Kubernetes clusters as they see fit. This permission grants the user the ability to delete a shape from canvas.
 	KanvasDeleteShapes = PermissionKey(uuid.Must(uuid.FromString("436d24e5-4a0d-4298-b94d-394d6e489ec3")))
@@ -750,8 +780,8 @@ var (
 	// KanvasResetCommentStyles - Kanvas’s Designer enables users to place comments “inline” within designs. Comments can be used to offer feedback to team members, take detailed design notes, capture helpful tips for team members, and include justification as to infrastructure and application configuration decisions. This permission grants the user the ability to reset the styles of a comment on canvas.
 	KanvasResetCommentStyles = PermissionKey(uuid.Must(uuid.FromString("c9c6d2bf-e566-49c8-bee0-bc6cf84cb8a8")))
 
-	// KanvasViewViews - See all views withing a workspace
-	KanvasViewViews = PermissionKey(uuid.Must(uuid.FromString("93cba7f8-82ec-4a64-b384-f81d6acc8db3")))
+	// KanvasViewViews - See all views within a workspace
+	KanvasViewViews = PermissionKey(uuid.Must(uuid.FromString("4b3117e6-176c-4d9b-8e09-4278d2f48280")))
 
 	// KanvasCreateView - Create a new view
 	KanvasCreateView = PermissionKey(uuid.Must(uuid.FromString("47ba32dc-aaa3-4c75-afdd-07fb40f38f4f")))
@@ -786,20 +816,14 @@ var (
 	// KanvasCloneViews - Clone Views
 	KanvasCloneViews = PermissionKey(uuid.Must(uuid.FromString("258c7e18-9ac4-41d7-a637-7f12a7f24df7")))
 
-	// KanvasWebBasedTerminal - Direct terminal access to one ore more pods/containers simultaneously. Integrated experience.
-	KanvasWebBasedTerminal = PermissionKey(uuid.Must(uuid.FromString("48483d03-a41f-41c4-a016-b5756bfecde3")))
-
-	// KanvasViewInteractiveTerminal - View Interactive Terminal
+	// KanvasViewInteractiveTerminal - Direct terminal access to one or more pods/containers simultaneously. Integrated experience.
 	KanvasViewInteractiveTerminal = PermissionKey(uuid.Must(uuid.FromString("4726da45-2108-409b-b94f-45bd1e199a78")))
 
 	// KanvasViewComponentDetails - View managed infrastructure resources details in Kanvas Operator
 	KanvasViewComponentDetails = PermissionKey(uuid.Must(uuid.FromString("5d1e226b-cc0c-407c-8fa7-37159d06698d")))
 
-	// KanvasViewObservabilityMetrics - View real-time resource metrics in Kanvas Operator
-	KanvasViewObservabilityMetrics = PermissionKey(uuid.Must(uuid.FromString("2988a366-a743-48e7-9946-daff9b2ab0a1")))
-
-	// KanvasPerformConformanceTest - Perform a conformance test in Kanvas Operator
-	KanvasPerformConformanceTest = PermissionKey(uuid.Must(uuid.FromString("901ca054-0656-4db5-8d58-d618e0b82b39")))
+	// KanvasViewMetricsInVisualizer - View real-time resource metrics in Kanvas Operator
+	KanvasViewMetricsInVisualizer = PermissionKey(uuid.Must(uuid.FromString("2988a366-a743-48e7-9946-daff9b2ab0a1")))
 
 	// KanvasStreamContainerLogs - Stream container logs in Kanvas Operator
 	KanvasStreamContainerLogs = PermissionKey(uuid.Must(uuid.FromString("c1ff0f0d-95b5-4765-8c64-d77af99e5d4f")))
@@ -925,10 +949,10 @@ var (
 	PerformanceManagementAnalysis = PermissionKey(uuid.Must(uuid.FromString("d9e286d5-54f1-446f-9c1a-ece361e5aca1")))
 
 	// PerformanceManagementMesheryAdapterForNighthawk - Creation of Meshery Nighthawk Adapter. Refactoring of Nighhawk and decoupling it from Meshery container. Lifecycle management of adapter. Definition and registration of adapter capabilities.
-	PerformanceManagementMesheryAdapterForNighthawk = PermissionKey(uuid.Must(uuid.FromString("72066352-d09b-494a-b02e-846676bd7a0a")))
+	PerformanceManagementMesheryAdapterForNighthawk = PermissionKey(uuid.Must(uuid.FromString("72066352-d09b-aa4a-b02e-846676bd7aca")))
 
 	// PerformanceManagementDistributedTests - Allow users to identity Kubernetes clusters
-	PerformanceManagementDistributedTests = PermissionKey(uuid.Must(uuid.FromString("72066352-d09b-494a-b02e-846676bd7a0a")))
+	PerformanceManagementDistributedTests = PermissionKey(uuid.Must(uuid.FromString("72066352-d09b-bb4a-b02e-846676bd7ada")))
 
 	// PerformanceManagementAddPerformaceProfile - Add a new performace profile
 	PerformanceManagementAddPerformaceProfile = PermissionKey(uuid.Must(uuid.FromString("b2861578-c573-45fe-a95e-0356d56e1d1b")))
@@ -1001,6 +1025,9 @@ var (
 
 	// SecurityManagementCreateToken - No description available
 	SecurityManagementCreateToken = PermissionKey(uuid.Must(uuid.FromString("8aa0df56-57e8-44b7-9d6e-7df413048ed5")))
+
+	// SecurityManagementDeleteToken - Delete a Token
+	SecurityManagementDeleteToken = PermissionKey(uuid.Must(uuid.FromString("ddba5064-ac3c-470e-b405-d2a0e99db477")))
 
 	// SecurityManagementViewKeys - No description available
 	SecurityManagementViewKeys = PermissionKey(uuid.Must(uuid.FromString("3cf506df-8398-49d2-b4e2-f06e3a0f87f0")))
@@ -1077,8 +1104,17 @@ var (
 	// WorkspaceManagementRemoveDesignsFromWorkspaces - Remove designs from workspaces
 	WorkspaceManagementRemoveDesignsFromWorkspaces = PermissionKey(uuid.Must(uuid.FromString("076515f1-f696-4211-ae27-58d5463a229e")))
 
+	// WorkspaceManagementAssignProfileToWorkspace - Add a profile to a workspace
+	WorkspaceManagementAssignProfileToWorkspace = PermissionKey(uuid.Must(uuid.FromString("d02cab86-8c22-411e-a82a-50b7a8446b6c")))
+
+	// WorkspaceManagementRemoveProfileFromWorkspace - Remove a profile from a workspace
+	WorkspaceManagementRemoveProfileFromWorkspace = PermissionKey(uuid.Must(uuid.FromString("1d8adb54-5e28-419f-83b6-2ea5ab6843a0")))
+
 	// WorkspaceManagementConnectGithubAccountToWorkspace - No description available
 	WorkspaceManagementConnectGithubAccountToWorkspace = PermissionKey(uuid.Must(uuid.FromString("410b2d3c-8194-44d1-9f80-7b5fea689b4f")))
+
+	// WorkspaceManagementConnectGoogleAccountToWorkspace - Connect Google Account to Workspace
+	WorkspaceManagementConnectGoogleAccountToWorkspace = PermissionKey(uuid.Must(uuid.FromString("69179641-6c41-40d8-87a0-81dd99bcb396")))
 
 	// WorkspaceManagementViewConnections - View all connections within an environment
 	WorkspaceManagementViewConnections = PermissionKey(uuid.Must(uuid.FromString("b35c9ce0-e787-4de6-8560-631007b0b947")))
@@ -1098,8 +1134,23 @@ var (
 	// WorkspaceManagementAssignConnectionsToEnvironment - Add new connections to environments
 	WorkspaceManagementAssignConnectionsToEnvironment = PermissionKey(uuid.Must(uuid.FromString("52cbe0b8-9aa7-4605-8eed-aa37e595adbb")))
 
-	// WorkspaceManagementRemoveConnectionsFromEnvironments - Remove connections from environment, 
-	WorkspaceManagementRemoveConnectionsFromEnvironments = PermissionKey(uuid.Must(uuid.FromString("65648682-e47f-43d7-a5ad-dc042803f951")))
+	// WorkspaceManagementRemoveConnectionsFromEnvironment - Remove connections from environment,
+	WorkspaceManagementRemoveConnectionsFromEnvironment = PermissionKey(uuid.Must(uuid.FromString("65648682-e47f-43d7-a5ad-dc042803f951")))
+
+	// WorkspaceManagementViewProfiles - See profiles assigned to your workspaces. Org admins see every profile in the organization.
+	WorkspaceManagementViewProfiles = PermissionKey(uuid.Must(uuid.FromString("77f8a444-f9ac-4cb5-bb26-832b53addf01")))
+
+	// WorkspaceManagementCreateProfile - Create a new profile
+	WorkspaceManagementCreateProfile = PermissionKey(uuid.Must(uuid.FromString("b71221e9-3247-4510-9175-14b9de4fb06e")))
+
+	// WorkspaceManagementDeleteProfile - Delete a profile and its workspace and connection memberships. Leave associated connections intact.
+	WorkspaceManagementDeleteProfile = PermissionKey(uuid.Must(uuid.FromString("cad76a9d-5718-4503-8293-570b495d82bc")))
+
+	// WorkspaceManagementEditProfile - Edit a profile, transfer its owner, and link or unlink its connections
+	WorkspaceManagementEditProfile = PermissionKey(uuid.Must(uuid.FromString("b8f0c75c-39f6-488f-92c0-ab6add761266")))
+
+	// WorkspaceManagementViewProjects - View all of your projects
+	WorkspaceManagementViewProjects = PermissionKey(uuid.Must(uuid.FromString("141a5f3d-b5e2-4f36-8f83-df7f73744ee1")))
 
 	// CatalogManagementViewCatalog - View all items in catalog
 	CatalogManagementViewCatalog = PermissionKey(uuid.Must(uuid.FromString("0cd05106-36b6-4393-a08e-4222fc10c8de")))
@@ -1122,14 +1173,14 @@ var (
 	// CatalogManagementCloneCatalogItem - Clone any item from catalog
 	CatalogManagementCloneCatalogItem = PermissionKey(uuid.Must(uuid.FromString("091e083b-78ae-4f03-b028-e36354460c5b")))
 
-	// AcademyViewAcademyContent - Browse the public catalog of learning paths, challenges, and certifications.
-	AcademyViewAcademyContent = PermissionKey(uuid.Must(uuid.FromString("40eb4949-ca16-4b7b-a9ae-4fe18f26fe1d")))
+	// AcademyViewAcademy - Browse the public catalog of learning paths, challenges, and certifications.
+	AcademyViewAcademy = PermissionKey(uuid.Must(uuid.FromString("40eb4949-ca16-4b7b-a9ae-4fe18f26fe1d")))
 
-	// AcademyAccessTheAcademyConsole - View and assess the performance of learners and of your organization's academy content.
-	AcademyAccessTheAcademyConsole = PermissionKey(uuid.Must(uuid.FromString("045fad17-d2cc-46e8-bb10-f9ee026c799f")))
+	// AcademyViewAcademyMetrics - View and assess the performance of learners and of your organization's academy content.
+	AcademyViewAcademyMetrics = PermissionKey(uuid.Must(uuid.FromString("045fad17-d2cc-46e8-bb10-f9ee026c799f")))
 
 	// AcademyAComprehensiveGuideToUsingTheInstructorConsoleLearnHowToTrackLearnerProgressAnalyzeTestPerformanceAndManageYourAcademySContentAndMetrics - No description available
-	AcademyAComprehensiveGuideToUsingTheInstructorConsoleLearnHowToTrackLearnerProgressAnalyzeTestPerformanceAndManageYourAcademySContentAndMetrics = PermissionKey(uuid.Must(uuid.FromString("41f12d9a-c585-4c91-9cc2-8c878a84f1ef")))
+	AcademyAComprehensiveGuideToUsingTheInstructorConsoleLearnHowToTrackLearnerProgressAnalyzeTestPerformanceAndManageYourAcademySContentAndMetrics = PermissionKey(uuid.Must(uuid.FromString("045fad17-d2cc-46e8-bb10-f9ee026c79cf")))
 
 	// LearningPathManagementViewLearningPaths - View all learning paths
 	LearningPathManagementViewLearningPaths = PermissionKey(uuid.Must(uuid.FromString("7116c095-d7b4-4ab8-9d55-f33bf9d13ecd")))
@@ -1210,7 +1261,7 @@ var (
 	ConfigurationManagementProprietaryListOfBestPracticesForIstio = PermissionKey(uuid.Must(uuid.FromString("46f00b76-06ae-4b5c-9df5-3311e9fc4823")))
 
 	// ConfigurationManagementVirtualservice - VirtualService
-	ConfigurationManagementVirtualservice = PermissionKey(uuid.Must(uuid.FromString("84e64b66-49d6-485d-b333-8194655195bc")))
+	ConfigurationManagementVirtualservice = PermissionKey(uuid.Must(uuid.FromString("9a84a5d0-0a16-11ee-be56-0242ac12fff2")))
 
 	// ConfigurationManagementDestinationrule - DestinationRule
 	ConfigurationManagementDestinationrule = PermissionKey(uuid.Must(uuid.FromString("12c5dbca-cdb4-4554-8a71-8c67c118071d")))
@@ -1268,6 +1319,33 @@ var (
 
 	// WorkflowManagementSingleAndMultipleApprovers - No description available
 	WorkflowManagementSingleAndMultipleApprovers = PermissionKey(uuid.Must(uuid.FromString("8b8b8eb2-00d5-4501-8c94-529f1b0b0f27")))
+
+	// WorkflowManagementViewClaims - See the claims in your organization, active and past, and which connection and member holds each.
+	WorkflowManagementViewClaims = PermissionKey(uuid.Must(uuid.FromString("93696d4c-48db-415e-aac9-778390896093")))
+
+	// WorkflowManagementTakeAndRenewClaims - Take a claim on a resource of your organization with one of your own connections, and renew it.
+	WorkflowManagementTakeAndRenewClaims = PermissionKey(uuid.Must(uuid.FromString("1450f30c-6664-4107-9818-eca7508182d5")))
+
+	// WorkflowManagementReleaseClaim - Release a claim you hold and record its outcome.
+	WorkflowManagementReleaseClaim = PermissionKey(uuid.Must(uuid.FromString("6789de53-1b28-407f-90dc-bf290eb28cf6")))
+
+	// WorkflowManagementReleaseClaimsOfOtherMembers - Release a claim another member of your organization holds, for example a hold left by a computer that went offline.
+	WorkflowManagementReleaseClaimsOfOtherMembers = PermissionKey(uuid.Must(uuid.FromString("2ae5e1c0-8f91-4777-a3b4-bc5cf662ecb7")))
+
+	// WorkflowManagementViewSchedules - View the schedules of the organization, when each runs next and which connection holds each one
+	WorkflowManagementViewSchedules = PermissionKey(uuid.Must(uuid.FromString("9eba0b6a-08d1-42a2-a2fa-dd5fc5aeb542")))
+
+	// WorkflowManagementCreateSchedule - Create a schedule in the organization
+	WorkflowManagementCreateSchedule = PermissionKey(uuid.Must(uuid.FromString("135c39f9-0a98-4db6-a7cd-42e903ab9d32")))
+
+	// WorkflowManagementEditSchedule - Change a schedule of the organization, including pausing and resuming it
+	WorkflowManagementEditSchedule = PermissionKey(uuid.Must(uuid.FromString("6767b9a0-d138-4672-a8ba-26ce6e217c48")))
+
+	// WorkflowManagementDeleteSchedule - Delete a schedule of the organization
+	WorkflowManagementDeleteSchedule = PermissionKey(uuid.Must(uuid.FromString("d2ab90ab-7abb-4aa3-a38a-24ed4b6b1665")))
+
+	// WorkflowManagementAssignSchedulesToWorkspaces - Link a schedule of the organization to a workspace, or remove the link
+	WorkflowManagementAssignSchedulesToWorkspaces = PermissionKey(uuid.Must(uuid.FromString("264bda82-2676-41a2-bfff-2d90c7bf52f0")))
 
 	// BusinessPerformanceShoppingCartBasedRealTimeDiscount - No description available
 	BusinessPerformanceShoppingCartBasedRealTimeDiscount = PermissionKey(uuid.Must(uuid.FromString("b1e81301-0726-4d62-a920-c10ee5d563b0")))
@@ -1341,19 +1419,225 @@ var (
 	// ChaosManagementAsDaemonsets - No description available
 	ChaosManagementAsDaemonsets = PermissionKey(uuid.Must(uuid.FromString("b73d71ec-f5b2-4d0b-83de-6e2dccff5041")))
 
-	// WorkspaceManagementViewProjects - View all of your projects
-	WorkspaceManagementViewProjects = PermissionKey(uuid.Must(uuid.FromString("141a5f3d-b5e2-4f36-8f83-df7f73744ee1")))
+	// BlowhornAccessDiagnostics - Access the Diagnostics area in the Blowhorn desktop app: the Tells harness, diagnostics report viewer and doctor surfaces.
+	BlowhornAccessDiagnostics = PermissionKey(uuid.Must(uuid.FromString("afb597fc-a027-4ade-b5f9-c5f82b67b053")))
 
-	// IdentityAccessManagementAllOrgSelector - Ability to use all selector to filter view
-	IdentityAccessManagementAllOrgSelector = PermissionKey(uuid.Must(uuid.FromString("17447fb0-be46-1497-1366-c34e24920f22")))
+	// BlowhornWatchKeywords - Create and run keyword watches in Blowhorn: scheduled keyword searches of Reddit, Bluesky and GitHub whose findings are kept for review.
+	BlowhornWatchKeywords = PermissionKey(uuid.Must(uuid.FromString("fe969818-3638-4f11-a821-2586bb396d95")))
 
-	// LifecycleManagementEditConnection - Reconfigure the existing connection or edit the connection information
-	LifecycleManagementEditConnection = PermissionKey(uuid.Must(uuid.FromString("5385852a-8cb7-498c-b3a6-9a0059c25017")))
+	// WorkflowManagementPauseSchedules - Set or lift the organization-wide schedule pause, and nothing else about the organization
+	WorkflowManagementPauseSchedules = PermissionKey(uuid.Must(uuid.FromString("652c24f7-7fce-47c8-8bef-785ea4e788c4")))
 
-	// WorkspaceManagementConnectGoogleAccountToWorkspace - Connect Google Account to Workspace
-	WorkspaceManagementConnectGoogleAccountToWorkspace = PermissionKey(uuid.Must(uuid.FromString("69179641-6c41-40d8-87a0-81dd99bcb396")))
+	// WorkflowManagementViewRequests - See the requests of the organization, such as AI app writes waiting for approval, and who decided each
+	WorkflowManagementViewRequests = PermissionKey(uuid.Must(uuid.FromString("471f38b7-c09a-4ff8-9620-0e5f5fdc822a")))
 
-	// SecurityManagementDeleteToken - Delete a Token
-	SecurityManagementDeleteToken = PermissionKey(uuid.Must(uuid.FromString("ddba5064-ac3c-470e-b405-d2a0e99db477")))
+	// CatalogManagementDecideContentItemApprovals - Approve or deny held content items, and arm live engagement schedules where the plan has publish approval
+	CatalogManagementDecideContentItemApprovals = PermissionKey(uuid.Must(uuid.FromString("c7bbef80-dd16-4396-b028-152f1f85f080")))
 
+	// EventsManagementChangeEventReadStatus - Mark your own events read or unread, one at a time or all at once. Changes only the read status; never deletes an event or alters what it records.
+	EventsManagementChangeEventReadStatus = PermissionKey(uuid.Must(uuid.FromString("671f3323-f311-4ea0-9884-539291691bbc")))
+
+	// IdentityAccessManagementSendTenantTransactionalEmail - Render and send one of the organization's registered email templates to one recipient, through the organization's mail relay. Held through a token scoped to the Tenant Transactional Email keychain; granted to Organization Admins so they can mint that token.
+	IdentityAccessManagementSendTenantTransactionalEmail = PermissionKey(uuid.Must(uuid.FromString("0dedcdf5-dda3-4139-827f-3592eee72cb7")))
+
+	// CatalogManagementRetractContentItem - Take a queued content item of the organization back out of the posting queue without deleting it
+	CatalogManagementRetractContentItem = PermissionKey(uuid.Must(uuid.FromString("02e10946-c369-47f5-84dc-50eded927c67")))
+
+	// WorkflowManagementCancelSchedule - Cancel a schedule of the organization so it never runs again, without deleting it
+	WorkflowManagementCancelSchedule = PermissionKey(uuid.Must(uuid.FromString("926d8a28-1bb4-475a-aeee-dcf4b22141db")))
+
+	// WorkflowManagementStopSchedules - Set or lift the organization-wide schedule stop, and nothing else about the organization
+	WorkflowManagementStopSchedules = PermissionKey(uuid.Must(uuid.FromString("67643bd8-c6d0-4407-8147-e5106ae877b4")))
+
+	// WorkflowManagementViewLedgerEntries - Read the ledger entries of the organization, such as recorded analytics
+	WorkflowManagementViewLedgerEntries = PermissionKey(uuid.Must(uuid.FromString("a8eb690d-9e91-4735-85ca-79d82d276c5c")))
+
+	// WorkflowManagementReadReddit - Read Reddit through the signed-in browser of the person, for example when a keyword watch runs
+	WorkflowManagementReadReddit = PermissionKey(uuid.Must(uuid.FromString("926744e0-bbe7-4b48-bcba-b6a3dd6d4576")))
 )
+
+// OAuthScope is an OAuth scope string. A scope names exactly one keychain.
+type OAuthScope string
+
+const (
+	// OAuthScopeContentRead - Read the content items and media assets of the organization.
+	OAuthScopeContentRead OAuthScope = "content:read"
+
+	// OAuthScopeContentWrite - Create and edit content items and media assets of the organization, including uploading files to the person's connected Google Drive, and take a queued item back out of the queue. Never approves or deletes them.
+	OAuthScopeContentWrite OAuthScope = "content:write"
+
+	// OAuthScopeScheduleRead - Read the schedules of the organization.
+	OAuthScopeScheduleRead OAuthScope = "schedule:read"
+
+	// OAuthScopeScheduleWrite - Create, change and cancel schedules of the organization. Never deletes them, and never pauses or stops all of the organization's scheduled work.
+	OAuthScopeScheduleWrite OAuthScope = "schedule:write"
+
+	// OAuthScopeConnectionsRead - Read the connections of the organization.
+	OAuthScopeConnectionsRead OAuthScope = "connections:read"
+
+	// OAuthScopeEventsRead - Read the events of the organization, including run results.
+	OAuthScopeEventsRead OAuthScope = "events:read"
+
+	// OAuthScopeAccountRead - Read the signed-in account and the plan features of the organization.
+	OAuthScopeAccountRead OAuthScope = "account:read"
+
+	// OAuthScopeProfilesRead - Read the publishing profiles and the workspaces of the organization, and the accounts linked to the profiles.
+	OAuthScopeProfilesRead OAuthScope = "profiles:read"
+
+	// OAuthScopeProfilesWrite - Create and edit the publishing profiles of the organization. Never deletes them.
+	OAuthScopeProfilesWrite OAuthScope = "profiles:write"
+
+	// OAuthScopeApprovalsRead - Read the approval requests of the organization: which items wait for a person's decision, and who decided each. Never approves or denies.
+	OAuthScopeApprovalsRead OAuthScope = "approvals:read"
+
+	// OAuthScopeAnalyticsRead - Read the analytics the organization recorded in its ledgers: follower history, post reception and page metrics.
+	OAuthScopeAnalyticsRead OAuthScope = "analytics:read"
+
+	// OAuthScopeControlsWrite - Pause or stop all scheduled work of the organization at once, and lift the pause or stop.
+	OAuthScopeControlsWrite OAuthScope = "controls:write"
+
+	// OAuthScopePlatformsRead - Read Reddit through the signed-in browser of the person.
+	OAuthScopePlatformsRead OAuthScope = "platforms:read"
+)
+
+// OAuthScopeGrant is the keychain a scope names and the permission keys that keychain carries for it.
+type OAuthScopeGrant struct {
+	Keychain   string
+	KeychainID uuid.UUID
+	Keys       []PermissionKey
+}
+
+// OAuthScopeGrants maps each OAuth scope to its keychain and permission keys.
+var OAuthScopeGrants = map[OAuthScope]OAuthScopeGrant{
+	OAuthScopeContentRead: {
+		Keychain:   "Content View",
+		KeychainID: uuid.Must(uuid.FromString("8108fb73-4fb2-4b57-87e7-6e18cb540b4b")),
+		Keys: []PermissionKey{
+			CatalogManagementViewContentItems,
+		},
+	},
+	OAuthScopeContentWrite: {
+		Keychain:   "Content Edit",
+		KeychainID: uuid.Must(uuid.FromString("f6f0a84a-29f5-4dd4-ba0c-b9c300429406")),
+		Keys: []PermissionKey{
+			CatalogManagementCreateContentItem,
+			CatalogManagementEditContentItem,
+			CatalogManagementRetractContentItem,
+		},
+	},
+	OAuthScopeScheduleRead: {
+		Keychain:   "Schedule View",
+		KeychainID: uuid.Must(uuid.FromString("e3d90ac5-2bfa-4e5d-b7e8-356d3a258698")),
+		Keys: []PermissionKey{
+			WorkflowManagementViewSchedules,
+		},
+	},
+	OAuthScopeScheduleWrite: {
+		Keychain:   "Schedule Edit",
+		KeychainID: uuid.Must(uuid.FromString("7d41ff30-4224-4724-a944-9f9b9d7bbe68")),
+		Keys: []PermissionKey{
+			WorkflowManagementCreateSchedule,
+			WorkflowManagementEditSchedule,
+			WorkflowManagementCancelSchedule,
+		},
+	},
+	OAuthScopeConnectionsRead: {
+		Keychain:   "Connection View",
+		KeychainID: uuid.Must(uuid.FromString("2c6d7797-aff8-431c-90aa-36971b871e88")),
+		Keys: []PermissionKey{
+			WorkspaceManagementViewConnections,
+		},
+	},
+	OAuthScopeEventsRead: {
+		Keychain:   "Event View",
+		KeychainID: uuid.Must(uuid.FromString("25b6fbbb-6f83-43f9-a2d6-d5b722113665")),
+		Keys: []PermissionKey{
+			EventsManagementViewEvents,
+		},
+	},
+	OAuthScopeAccountRead: {
+		Keychain:   "Account View",
+		KeychainID: uuid.Must(uuid.FromString("d33444c0-59b2-42e2-9f14-e9ce9ead9206")),
+		Keys: []PermissionKey{
+			AccountManagementViewProfile,
+			AccountManagementViewPlans,
+		},
+	},
+	OAuthScopeProfilesRead: {
+		Keychain:   "Profile View",
+		KeychainID: uuid.Must(uuid.FromString("1181c826-4de3-4356-a3d2-80710d73afce")),
+		Keys: []PermissionKey{
+			WorkspaceManagementViewProfiles,
+			WorkspaceManagementViewWorkspace,
+		},
+	},
+	OAuthScopeProfilesWrite: {
+		Keychain:   "Profile Edit",
+		KeychainID: uuid.Must(uuid.FromString("90b3317a-2ab7-4680-944c-2b70fc7c3513")),
+		Keys: []PermissionKey{
+			WorkspaceManagementCreateProfile,
+			WorkspaceManagementEditProfile,
+		},
+	},
+	OAuthScopeApprovalsRead: {
+		Keychain:   "Request View",
+		KeychainID: uuid.Must(uuid.FromString("50935dbb-be86-4d4e-9c11-26edfa9263ab")),
+		Keys: []PermissionKey{
+			WorkflowManagementViewRequests,
+		},
+	},
+	OAuthScopeAnalyticsRead: {
+		Keychain:   "Analytics View",
+		KeychainID: uuid.Must(uuid.FromString("1c6ab8f1-afae-4fb8-baec-ca6fb15e0118")),
+		Keys: []PermissionKey{
+			WorkflowManagementViewLedgerEntries,
+		},
+	},
+	OAuthScopeControlsWrite: {
+		Keychain:   "Control Edit",
+		KeychainID: uuid.Must(uuid.FromString("b026c428-9bfa-4610-9b02-6103b9044d14")),
+		Keys: []PermissionKey{
+			WorkflowManagementPauseSchedules,
+			WorkflowManagementStopSchedules,
+		},
+	},
+	OAuthScopePlatformsRead: {
+		Keychain:   "Platform Read",
+		KeychainID: uuid.Must(uuid.FromString("98cd7cf3-98b1-42b0-ad15-280fec13037b")),
+		Keys: []PermissionKey{
+			WorkflowManagementReadReddit,
+		},
+	},
+}
+
+// OAuthVerifiedClient is one entry of the canonical verified-client list
+// (build/oauth-verified-clients.json). A dynamically registered client is
+// verified only when every redirect URI exactly matches one of RedirectURIs of
+// a single entry; Name is then the name the consent page shows.
+type OAuthVerifiedClient struct {
+	Name         string
+	RedirectURIs []string
+}
+
+// OAuthVerifiedClients is the canonical verified-client list, in file order.
+var OAuthVerifiedClients = []OAuthVerifiedClient{
+	{
+		Name: "Cursor",
+		RedirectURIs: []string{
+			"https://www.cursor.com/agents/mcp/oauth/callback",
+			"https://www.cursor.com/bot/mcp/oauth/callback",
+		},
+	},
+	{
+		Name: "Claude",
+		RedirectURIs: []string{
+			"https://claude.ai/api/mcp/auth_callback",
+		},
+	},
+	{
+		Name: "ChatGPT",
+		RedirectURIs: []string{
+			"https://chatgpt.com/connector_platform_oauth_redirect",
+		},
+	},
+}

@@ -8,6 +8,7 @@ import (
 	"fmt"
 
 	core "github.com/meshery/schemas/models/core"
+	additionalprops "github.com/meshery/schemas/models/internal/additionalprops"
 	capabilityv1alpha1 "github.com/meshery/schemas/models/v1alpha1/capability"
 	modelv1beta1 "github.com/meshery/schemas/models/v1beta1/model"
 )
@@ -140,9 +141,9 @@ type MatchSelector struct {
 // MatchSelectorItem Match selector item for binding between nodes
 type MatchSelectorItem struct {
 	// Id A Universally Unique Identifier used to uniquely identify entities in Meshery. The UUID core definition is used across different schemas.
-	ID         *core.Uuid `json:"id" yaml:"id"`
-	Kind       string             `json:"kind" yaml:"kind"`
-	MutatedRef *MutatedRef        `json:"mutatedRef,omitempty" yaml:"mutatedRef,omitempty"`
+	ID         *core.Uuid  `json:"id" yaml:"id"`
+	Kind       string      `json:"kind" yaml:"kind"`
+	MutatedRef *MutatedRef `json:"mutatedRef,omitempty" yaml:"mutatedRef,omitempty"`
 
 	// MutatorRef JSON ref to value from where patch should be applied.
 	MutatorRef *MutatorRef `json:"mutatorRef,omitempty" yaml:"mutatorRef,omitempty"`
@@ -364,7 +365,7 @@ type RelationshipMetadata struct {
 
 	// Styles Visualization styles for a relationship
 	Styles               *RelationshipDefinitionMetadataStyles `json:"styles,omitempty" yaml:"styles,omitempty"`
-	AdditionalProperties map[string]interface{}                `json:"-" yaml:"-"`
+	AdditionalProperties map[string]interface{}                `json:"-" yaml:",inline"`
 }
 
 // Selector Describes the component(s) which are involved in the relationship along with a set of actions to perform upon selection match.
@@ -380,7 +381,7 @@ type Selector struct {
 type SelectorItem struct {
 	// Id A Universally Unique Identifier used to uniquely identify entities in Meshery. The UUID core definition is used across different schemas.
 	ID   *core.Uuid `json:"id" yaml:"id"`
-	Kind *string            `json:"kind" yaml:"kind"`
+	Kind *string    `json:"kind" yaml:"kind"`
 
 	// Match Match configuration for selector
 	Match *MatchSelector `json:"match,omitempty" yaml:"match,omitempty"`
@@ -503,4 +504,10 @@ func (a RelationshipMetadata) MarshalJSON() ([]byte, error) {
 		}
 	}
 	return json.Marshal(object)
+}
+
+// MarshalYAML encodes AdditionalProperties as MarshalJSON does.
+func (a RelationshipMetadata) MarshalYAML() (interface{}, error) {
+	type yamlFields RelationshipMetadata
+	return additionalprops.MarshalYAML(yamlFields(a))
 }

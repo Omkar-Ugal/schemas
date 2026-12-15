@@ -36,6 +36,8 @@ const config = require("./lib/config");
 const paths = require("./lib/paths");
 const { commandExists } = require("./lib/exec");
 const { writeGeneratedHelperFile } = require("./lib/generated-go-helpers");
+const generatedOutputs = require("./lib/generated-outputs");
+const { formatGoFile, requireGofmt } = require("./lib/gofmt");
 
 /**
  * Add YAML struct tags alongside JSON ones in generated Go file
@@ -74,6 +76,38 @@ function ensureRequiredImports(filePath) {
   fs.writeFileSync(filePath, content);
 }
 
+/**
+ * Normalize google-typed `openapi_types.UUID` to the ecosystem-standard
+ * gofrs `uuid.UUID`.
+ *
+ * oapi-codegen emits `openapi_types.UUID` (an alias of github.com/google/uuid)
+ * for any `format: uuid` field that lacks an explicit x-go-type override. That
+ * type is incompatible with gobuffalo/pop: pop type-asserts UUID primary keys
+ * to github.com/gofrs/uuid.UUID and panics on a google-typed value on every
+ * Create/Update. All generated UUID fields therefore MUST be gofrs. This runs
+ * before ensureRequiredImports(), which then injects the gofrs import because
+ * the file now contains `uuid.UUID`.
+ *
+ * Both the value (`openapi_types.UUID`) and pointer (`*openapi_types.UUID`)
+ * forms are rewritten; the leading `*` sits outside the match and is preserved.
+ * The openapi_types import is dropped only when no other openapi_types.* symbol
+ * (e.g. Email, Date) remains, otherwise an unused-import compile error results.
+ */
+function normalizeUuidType(filePath) {
+  let content = fs.readFileSync(filePath, "utf-8");
+  if (!content.includes("openapi_types.UUID")) {
+    return;
+  }
+  content = content.replace(/\bopenapi_types\.UUID\b/g, "uuid.UUID");
+  if (!/\bopenapi_types\./.test(content)) {
+    content = content.replace(
+      /^[ \t]*openapi_types "github\.com\/oapi-codegen\/runtime\/types"\r?\n/m,
+      "",
+    );
+  }
+  fs.writeFileSync(filePath, content, "utf-8");
+}
+
 function addYamlTags(filePath) {
   let content = fs.readFileSync(filePath, "utf-8");
 
@@ -85,6 +119,104 @@ function addYamlTags(filePath) {
   );
 
   fs.writeFileSync(filePath, content, "utf-8");
+}
+
+const ADDITIONAL_PROPS_IMPORT =
+  'additionalprops "github.com/meshery/schemas/models/internal/additionalprops"';
+
+/**
+ * Make each generated additionalProperties map round-trip through YAML as it
+ * does through JSON.
+ *
+ * oapi-codegen holds a schema's additionalProperties in an
+ * `AdditionalProperties map[string]T` field tagged `json:"-"`, which only its
+ * generated UnmarshalJSON and MarshalJSON fill and write. yaml.v3 calls neither,
+ * so the `yaml:"-"` that addYamlTags mirrors from the json tag made every YAML
+ * decode drop the undeclared keys - and meshkit's encoding.Unmarshal decodes
+ * every YAML design with yaml.v3. This:
+ *
+ * 1. Tags the map `yaml:",inline"`: yaml.v3 (and yaml.v2) decode each key no
+ *    struct field claims into an inline map and write it back on encode. A
+ *    struct may have one inline map; a generated struct has at most one
+ *    AdditionalProperties field.
+ * 2. Adds a MarshalYAML to the struct. yaml.v3 and yaml.v2 panic when an
+ *    inline map holds a key a struct field also has, while MarshalJSON lets the
+ *    map's value replace the field's; consumers do put declared keys in the
+ *    map, so the method encodes through models/internal/additionalprops, which
+ *    applies the MarshalJSON rule and returns only plain values, since every
+ *    YAML library calls the same method. It has a value receiver, as
+ *    MarshalJSON does, so a struct-valued field uses it too.
+ *
+ * @param {string} filePath - Generated Go file, after addYamlTags
+ */
+function addAdditionalPropertiesYaml(filePath) {
+  const original = fs.readFileSync(filePath, "utf-8");
+  const structs = findAdditionalPropertiesStructs(original);
+  if (structs.length === 0) {
+    return;
+  }
+
+  let content = original.replace(
+    /^(\s*AdditionalProperties\s+map\[string\][^\s`]+\s+`json:"-") yaml:"-"`/gm,
+    '$1 yaml:",inline"`',
+  );
+  const inlined = (content.match(/^\s*AdditionalProperties\s+map\[string\][^\s`]+\s+`json:"-" yaml:",inline"`/gm) || []).length;
+  if (inlined !== structs.length) {
+    throw new Error(
+      `${filePath}: tagged ${inlined} of ${structs.length} AdditionalProperties fields yaml:",inline"; ` +
+        'each must be generated as json:"-" for its MarshalYAML to be correct',
+    );
+  }
+
+  const importBlock = /(\nimport\s*\([\s\S]*?)(\n\))/;
+  if (!importBlock.test(content)) {
+    throw new Error(`${filePath}: no import block to add ${ADDITIONAL_PROPS_IMPORT} to`);
+  }
+  content = content.replace(importBlock, `$1\n\t${ADDITIONAL_PROPS_IMPORT}$2`);
+
+  const methods = structs.map(
+    (name) => `
+// MarshalYAML encodes AdditionalProperties as MarshalJSON does.
+func (a ${name}) MarshalYAML() (interface{}, error) {
+	type yamlFields ${name}
+	return additionalprops.MarshalYAML(yamlFields(a))
+}
+`,
+  );
+  content = `${content.replace(/\s*$/, "\n")}${methods.join("")}`;
+  fs.writeFileSync(filePath, content, "utf-8");
+}
+
+/**
+ * Names of the top-level structs in a generated Go file that declare an
+ * AdditionalProperties field, in file order.
+ * @param {string} content - Go source
+ * @returns {string[]}
+ */
+function findAdditionalPropertiesStructs(content) {
+  const names = [];
+  let current = null;
+  let depth = 0;
+  for (const line of content.split(/\r?\n/)) {
+    const start = line.match(/^type\s+(\w+)\s+struct\s*\{\s*$/);
+    if (start) {
+      current = start[1];
+      depth = 1;
+      continue;
+    }
+    if (!current) {
+      continue;
+    }
+    if (depth === 1 && /^\s*AdditionalProperties\s+map\[string\]/.test(line)) {
+      names.push(current);
+    }
+    depth += (line.match(/\{/g) || []).length - (line.match(/\}/g) || []).length;
+    if (depth <= 0) {
+      current = null;
+      depth = 0;
+    }
+  }
+  return names;
 }
 
 function sanitizeGoIdentifier(value) {
@@ -1472,6 +1604,7 @@ async function generateGoModels(pkg) {
     // Add YAML struct tags and restore any schema-declared extra tags that
     // oapi-codegen omits for referenced object fields.
     addYamlTags(outputPath);
+    addAdditionalPropertiesYaml(outputPath);
     // Remove self-referential type aliases (type X = X) that occur when
     // x-go-type references a type defined manually in the same package.
     removeSelfReferentialAliases(outputPath);
@@ -1479,10 +1612,18 @@ async function generateGoModels(pkg) {
     rewriteExternalRefAliases(outputPath, inputPath);
     validateReadableImportAliases(outputPath);
     addCompatibilityParameterAliases(outputPath, inputPath);
+    normalizeUuidType(outputPath);
     ensureRequiredImports(outputPath);
     validateGeneratedDbTags(outputPath, inputPath);
     validateGeneratedJsonTags(outputPath, inputPath);
-    writeGeneratedHelperFile(pkg, outputDir);
+    // The post-processing steps above rewrite lines in place, which leaves
+    // struct tag columns and import grouping non-canonical. gofmt is the last
+    // step so committed output is always gofmt-clean as generated.
+    formatGoFile(outputPath);
+    const helperPath = writeGeneratedHelperFile(pkg, outputDir);
+    if (helperPath) {
+      formatGoFile(helperPath);
+    }
 
     logger.success(`Generated: ${paths.relativePath(outputPath)}`);
   } catch (err) {
@@ -1509,6 +1650,8 @@ function checkPrerequisites() {
     process.exit(1);
   }
 
+  // Generated Go must be gofmt-clean as generated.
+  requireGofmt(logger);
 }
 
 /**
@@ -1522,8 +1665,8 @@ async function main() {
     process.chdir(paths.getProjectRoot());
 
     // Add Go bin to PATH
-    const goPath = process.env.GOPATH || `${process.env.HOME}/go`;
-    process.env.PATH = `${goPath}/bin:${process.env.PATH}`;
+    const goPath = process.env.GOPATH || `${process.env.HOME || process.env.USERPROFILE}/go`;
+    process.env.PATH = `${path.join(goPath, "bin")}${path.delimiter}${process.env.PATH}`;
 
     logger.header("🔧 Starting Go code generation...");
 
@@ -1564,6 +1707,14 @@ async function main() {
     // Generate Go models for all packages
     for (const pkg of schemaPackages) {
       await generateGoModels(pkg);
+    }
+
+    // A filtered run does not regenerate every package, so only a full run
+    // decides which output is orphaned.
+    if (!packageFilter) {
+      for (const dir of generatedOutputs.pruneOrphanedGoOutputs(paths.getProjectRoot())) {
+        logger.info(`Removed output of removed construct: ${dir}`);
+      }
     }
 
     // Summary

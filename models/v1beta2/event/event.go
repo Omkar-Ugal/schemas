@@ -8,6 +8,7 @@ import (
 	"fmt"
 
 	core "github.com/meshery/schemas/models/core"
+	additionalprops "github.com/meshery/schemas/models/internal/additionalprops"
 )
 
 // BulkDeleteRequest defines model for BulkDeleteRequest.
@@ -91,16 +92,16 @@ type EventType struct {
 type EventsAggregate struct {
 	// Audit The audit of the eventsaggregate.
 	Audit                *int                   `json:"audit,omitempty" yaml:"audit,omitempty"`
-	AdditionalProperties map[string]interface{} `json:"-" yaml:"-"`
+	AdditionalProperties map[string]interface{} `json:"-" yaml:",inline"`
 }
 
 // EventsPage defines model for EventsPage.
 type EventsPage struct {
 	// Data The data of the eventspage.
-	Data       *[]EventResult      `json:"data,omitempty" yaml:"data,omitempty"`
-	Page       core.Number `json:"page,omitempty" yaml:"page,omitempty"`
-	PageSize   core.Number `json:"page_size,omitempty" yaml:"page_size,omitempty"`
-	TotalCount core.Number `json:"total_count,omitempty" yaml:"total_count,omitempty"`
+	Data       *[]EventResult `json:"data,omitempty" yaml:"data,omitempty"`
+	Page       core.Number    `json:"page,omitempty" yaml:"page,omitempty"`
+	PageSize   core.Number    `json:"page_size,omitempty" yaml:"page_size,omitempty"`
+	TotalCount core.Number    `json:"total_count,omitempty" yaml:"total_count,omitempty"`
 }
 
 // UpdateEventStatusRequest defines model for UpdateEventStatusRequest.
@@ -119,10 +120,10 @@ type Filter = string
 type Order = string
 
 // Page defines model for page.
-type Page = string
+type Page = int
 
 // Pagesize defines model for pagesize.
-type Pagesize = string
+type Pagesize = int
 
 // Search defines model for search.
 type Search = string
@@ -196,4 +197,10 @@ func (a EventsAggregate) MarshalJSON() ([]byte, error) {
 		}
 	}
 	return json.Marshal(object)
+}
+
+// MarshalYAML encodes AdditionalProperties as MarshalJSON does.
+func (a EventsAggregate) MarshalYAML() (interface{}, error) {
+	type yamlFields EventsAggregate
+	return additionalprops.MarshalYAML(yamlFields(a))
 }

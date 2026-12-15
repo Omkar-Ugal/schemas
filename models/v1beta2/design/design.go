@@ -8,6 +8,7 @@ import (
 	"fmt"
 
 	core "github.com/meshery/schemas/models/core"
+	additionalprops "github.com/meshery/schemas/models/internal/additionalprops"
 	catalogv1alpha2 "github.com/meshery/schemas/models/v1alpha2/catalog"
 	component "github.com/meshery/schemas/models/v1beta2/component"
 	corev1beta2 "github.com/meshery/schemas/models/v1beta2/core"
@@ -36,7 +37,7 @@ type CatalogContentClass struct {
 
 	// Description Description of the catalogcontentclass.
 	Description          *string                `json:"description,omitempty" yaml:"description,omitempty"`
-	AdditionalProperties map[string]interface{} `json:"-" yaml:"-"`
+	AdditionalProperties map[string]interface{} `json:"-" yaml:",inline"`
 }
 
 // CatalogContentItem defines model for CatalogContentItem.
@@ -122,16 +123,16 @@ type MesheryFilter map[string]interface{}
 // MesheryPattern defines model for MesheryPattern.
 type MesheryPattern struct {
 	CatalogData *catalogv1alpha2.CatalogData `json:"catalogData,omitempty" yaml:"catalogData,omitempty"`
-	CreatedAt   core.Time         `json:"created_at,omitempty" yaml:"created_at,omitempty"`
-	ID          core.Id           `json:"id,omitempty" yaml:"id,omitempty"`
-	Location    core.MapObject    `json:"location,omitempty" yaml:"location,omitempty"`
-	Name        core.Text         `json:"name,omitempty" yaml:"name,omitempty"`
+	CreatedAt   core.Time                    `json:"created_at,omitempty" yaml:"created_at,omitempty"`
+	ID          core.Id                      `json:"id,omitempty" yaml:"id,omitempty"`
+	Location    core.MapObject               `json:"location,omitempty" yaml:"location,omitempty"`
+	Name        core.Text                    `json:"name,omitempty" yaml:"name,omitempty"`
 
 	// PatternFile Designs are your primary tool for collaborative authorship of your infrastructure, workflow, and processes.
-	PatternFile *PatternFile      `json:"patternFile,omitempty" yaml:"patternFile,omitempty"`
-	UpdatedAt   core.Time `json:"updated_at,omitempty" yaml:"updated_at,omitempty"`
-	UserId      core.Id   `json:"user_id,omitempty" yaml:"user_id,omitempty"`
-	Visibility  core.Text `json:"visibility,omitempty" yaml:"visibility,omitempty"`
+	PatternFile *PatternFile `json:"patternFile,omitempty" yaml:"patternFile,omitempty"`
+	UpdatedAt   core.Time    `json:"updated_at,omitempty" yaml:"updated_at,omitempty"`
+	UserId      core.Id      `json:"user_id,omitempty" yaml:"user_id,omitempty"`
+	Visibility  core.Text    `json:"visibility,omitempty" yaml:"visibility,omitempty"`
 }
 
 // MesheryPatternDeleteRequestBody defines model for MesheryPatternDeleteRequestBody.
@@ -187,12 +188,12 @@ type MesheryPatternPage struct {
 // MesheryPatternRequestBody defines model for MesheryPatternRequestBody.
 type MesheryPatternRequestBody struct {
 	// Name Name of the mesherypatternrequestbody.
-	Name        *string           `json:"name,omitempty" yaml:"name,omitempty"`
-	Path        core.Text `json:"path,omitempty" yaml:"path,omitempty"`
-	PatternData *MesheryPattern   `json:"patternData,omitempty" yaml:"patternData,omitempty"`
+	Name        *string         `json:"name,omitempty" yaml:"name,omitempty"`
+	Path        core.Text       `json:"path,omitempty" yaml:"path,omitempty"`
+	PatternData *MesheryPattern `json:"patternData,omitempty" yaml:"patternData,omitempty"`
 
 	// Save The save of the mesherypatternrequestbody.
-	Save *bool                 `json:"save,omitempty" yaml:"save,omitempty"`
+	Save *bool         `json:"save,omitempty" yaml:"save,omitempty"`
 	Url  core.Endpoint `json:"url,omitempty" yaml:"url,omitempty"`
 }
 
@@ -227,7 +228,7 @@ type PatternFile struct {
 type PatternFile_Metadata struct {
 	// ResolvedAliases Map of resolved aliases present in the design
 	ResolvedAliases      *map[string]corev1beta2.ResolvedAlias `json:"resolvedAliases,omitempty" yaml:"resolvedAliases,omitempty"`
-	AdditionalProperties map[string]interface{}                `json:"-" yaml:"-"`
+	AdditionalProperties map[string]interface{}                `json:"-" yaml:",inline"`
 }
 
 // ResourceAccessActorsResponse defines model for ResourceAccessActorsResponse.
@@ -246,10 +247,10 @@ type Id = core.Uuid
 type Order = string
 
 // Page defines model for page.
-type Page = string
+type Page = int
 
 // Pagesize defines model for pagesize.
-type Pagesize = string
+type Pagesize = int
 
 // Search defines model for search.
 type Search = string
@@ -471,4 +472,16 @@ func (t MesheryPatternImportRequestBody) MarshalJSON() ([]byte, error) {
 func (t *MesheryPatternImportRequestBody) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
+}
+
+// MarshalYAML encodes AdditionalProperties as MarshalJSON does.
+func (a CatalogContentClass) MarshalYAML() (interface{}, error) {
+	type yamlFields CatalogContentClass
+	return additionalprops.MarshalYAML(yamlFields(a))
+}
+
+// MarshalYAML encodes AdditionalProperties as MarshalJSON does.
+func (a PatternFile_Metadata) MarshalYAML() (interface{}, error) {
+	type yamlFields PatternFile_Metadata
+	return additionalprops.MarshalYAML(yamlFields(a))
 }

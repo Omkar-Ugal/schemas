@@ -8,6 +8,7 @@ import (
 	"fmt"
 
 	core "github.com/meshery/schemas/models/core"
+	additionalprops "github.com/meshery/schemas/models/internal/additionalprops"
 	capabilityv1beta1 "github.com/meshery/schemas/models/v1beta1/capability"
 	modelv1beta1 "github.com/meshery/schemas/models/v1beta1/model"
 )
@@ -126,6 +127,7 @@ const (
 	Merge     RelationshipDefinitionSelectorsPatchStrategy = "merge"
 	Move      RelationshipDefinitionSelectorsPatchStrategy = "move"
 	Remove    RelationshipDefinitionSelectorsPatchStrategy = "remove"
+	Replace   RelationshipDefinitionSelectorsPatchStrategy = "replace"
 	Strategic RelationshipDefinitionSelectorsPatchStrategy = "strategic"
 	Test      RelationshipDefinitionSelectorsPatchStrategy = "test"
 )
@@ -342,6 +344,7 @@ type RelationshipDefinitionSelectorsPatch struct {
 	// merge: Combines the values of the target location with the values from the patch. If the target location doesn't exist, it is created.
 	// strategic: specific to Kubernetes and understands the structure of Kubernetes objects.
 	// remove: Removes a value.
+	// replace: Replaces the value at the target location.
 	// copy: Copies a value from one location to another.
 	// move: Moves a value from one location to another.
 	// test: Tests that a value at the target location is equal to a specified value.
@@ -354,6 +357,7 @@ type RelationshipDefinitionSelectorsPatch struct {
 // merge: Combines the values of the target location with the values from the patch. If the target location doesn't exist, it is created.
 // strategic: specific to Kubernetes and understands the structure of Kubernetes objects.
 // remove: Removes a value.
+// replace: Replaces the value at the target location.
 // copy: Copies a value from one location to another.
 // move: Moves a value from one location to another.
 // test: Tests that a value at the target location is equal to a specified value.
@@ -369,7 +373,7 @@ type RelationshipMetadata struct {
 
 	// Styles Visualization styles for a relationship
 	Styles               *RelationshipDefinitionMetadataStyles `json:"styles" yaml:"styles,omitempty"`
-	AdditionalProperties map[string]interface{}                `json:"-" yaml:"-"`
+	AdditionalProperties map[string]interface{}                `json:"-" yaml:",inline"`
 }
 
 // Selector Describes the component(s) which are involved in the relationship along with a set of actions to perform upon selection match.
@@ -510,4 +514,10 @@ func (a RelationshipMetadata) MarshalJSON() ([]byte, error) {
 		}
 	}
 	return json.Marshal(object)
+}
+
+// MarshalYAML encodes AdditionalProperties as MarshalJSON does.
+func (a RelationshipMetadata) MarshalYAML() (interface{}, error) {
+	type yamlFields RelationshipMetadata
+	return additionalprops.MarshalYAML(yamlFields(a))
 }

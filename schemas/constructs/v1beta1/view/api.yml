@@ -2,6 +2,7 @@ openapi: 3.0.0
 info:
   title: View
   x-deprecated: true
+  x-superseded-by: v1beta2
   description: OpenAPI schema for managing Meshery views — saved perspectives with filters and metadata.
   version: v1beta1
   contact:
@@ -126,7 +127,7 @@ components:
           x-go-name: UserID
           x-go-type-skip-optional-pointer: true
           x-oapi-codegen-extra-tags:
-            db: user_id
+            db: owner
             json: "user_id,omitempty"
         workspace_name:
           type: string
