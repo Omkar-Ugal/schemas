@@ -105,15 +105,17 @@ func TestNullTime(t *testing.T) {
 		assert.True(t, nt.Valid)
 		assert.Equal(t, time.Date(2023, 1, 1, 10, 0, 0, 0, time.UTC), nt.Time)
 
+		// Invalid input after a valid value must clear reused state.
+		err = json.Unmarshal([]byte(`"bad-time"`), &nt)
+		assert.Error(t, err)
+		assert.False(t, nt.Valid)
+		assert.Equal(t, time.Time{}, nt.Time)
+
 		// Null input
 		err = json.Unmarshal([]byte("null"), &nt)
 		assert.NoError(t, err)
 		assert.False(t, nt.Valid)
-
-		// Invalid input
-		err = json.Unmarshal([]byte(`"bad-time"`), &nt)
-		assert.Error(t, err)
-		assert.False(t, nt.Valid)
+		assert.Equal(t, time.Time{}, nt.Time)
 
 		// JSON object with Time and Valid fields
 		objJSON := `{"Time":"2023-01-01T10:00:00Z","Valid":true}`
@@ -213,11 +215,16 @@ func TestNullTime(t *testing.T) {
 
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
-				var nt NullTime
+				nt := NewTime(time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC))
+				if tt.yamlInput == "null" {
+					nt = NullTime{}
+				}
 				err := yaml.Unmarshal([]byte(tt.yamlInput), &nt)
 
 				if tt.wantErr {
 					assert.Error(t, err)
+					assert.False(t, nt.Valid)
+					assert.Equal(t, time.Time{}, nt.Time)
 					return
 				}
 

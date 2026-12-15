@@ -107,7 +107,7 @@ func (nt NullTime) MarshalJSON() ([]byte, error) {
 // which is marshaled to json as such object
 // and is returned from api
 func (nt *NullTime) UnmarshalJSON(text []byte) error {
-	nt.Valid = false
+	*nt = NullTime{}
 
 	if string(text) == "null" || len(text) == 0 {
 		return nil
@@ -143,7 +143,7 @@ func (nt NullTime) MarshalYAML() (any, error) {
 }
 
 func (nt *NullTime) UnmarshalYAML(value *yaml.Node) error {
-	nt.Valid = false
+	*nt = NullTime{}
 
 	if value.Kind != yaml.ScalarNode {
 		return fmt.Errorf("expected scalar node for time string, got: %v", value.Kind)

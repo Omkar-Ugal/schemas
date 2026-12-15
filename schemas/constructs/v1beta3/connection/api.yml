@@ -321,7 +321,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ConnectionDefinition"
+              $ref: "#/components/schemas/ConnectionDefinitionPayload"
       responses:
         "201":
           description: Connection definition registered
@@ -374,7 +374,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ConnectionDefinition"
+              $ref: "#/components/schemas/ConnectionDefinitionPayload"
       responses:
         "200":
           description: Connection definition updated
@@ -527,6 +527,66 @@ components:
     ConnectionDefinition:
       description: A connection definition is an uninitialized connection, authored per-model (in a model's `connections/` folder) and registered into the registry alongside components and relationships. It conforms to the connection schema; the dynamic, kind-specific shape is carried in `metadata`. The `model` association scopes the definition to its owning model.
       x-go-type: "Connection"
+
+    ConnectionDefinitionPayload:
+      type: object
+      description: Payload for creating or updating a connection definition.
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Existing connection definition ID for updates.
+          x-go-name: ID
+          x-oapi-codegen-extra-tags:
+            json: "id,omitempty"
+        name:
+          type: string
+          description: Connection definition name.
+          minLength: 1
+          maxLength: 255
+        kind:
+          type: string
+          description: Connection kind.
+          maxLength: 255
+        type:
+          type: string
+          description: Connection type.
+          maxLength: 255
+        subType:
+          type: string
+          description: Connection subtype.
+          maxLength: 255
+        credentialId:
+          type: string
+          format: uuid
+          description: Associated credential ID.
+          x-go-name: CredentialID
+        model:
+          $ref: ../../v1beta1/model/api.yml#/components/schemas/ModelDefinition
+          x-go-type: "*modelv1beta1.ModelDefinition"
+          x-go-type-import:
+            path: github.com/meshery/schemas/models/v1beta1/model
+            name: modelv1beta1
+          description: Owning model reference.
+        metadata:
+          type: object
+          description: Additional connection definition metadata.
+          x-go-type: core.Map
+          x-go-type-import:
+            path: github.com/meshery/schemas/models/core
+          x-go-type-skip-optional-pointer: true
+        styles:
+          $ref: ../../v1beta2/core/api.yml#/components/schemas/ComponentStyles
+          x-go-type: core.ComponentStyles
+          x-go-type-import:
+            path: github.com/meshery/schemas/models/core
+            name: core
+          description: Visualization styles for the connection definition.
+      required:
+        - name
+        - kind
+        - type
+        - subType
 
     ConnectionDefinitionPage:
       description: Represents a page of connection definitions with meta information about the total count
