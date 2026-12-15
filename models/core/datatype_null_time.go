@@ -57,7 +57,7 @@ func (nt *NullTime) Scan(value any) error {
 var scanLayouts = []string{
 	"2006-01-02 15:04:05.999999999-07:00", // SQLite, with offset
 	"2006-01-02 15:04:05.999999999",       // SQLite, fractional seconds
-	"2006-01-02 15:04:05",                  // SQLite DATETIME()
+	"2006-01-02 15:04:05",                 // SQLite DATETIME()
 	time.RFC3339Nano,
 	time.RFC3339,
 }

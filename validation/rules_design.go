@@ -274,21 +274,25 @@ func checkRule23(filePath string, doc *openapi3.T, opts AuditOptions) []Violatio
 
 // --- Rule 24: validate security scheme declarations and configuration ---
 //
-// Rule 24 validates every entry under `components.securitySchemes`. It requires
-// at least one scheme to be declared and then validates each scheme by type:
-//   - JWT/Bearer-named schemes (names containing "jwt" or "bearer") must use
-//     type "http".
+// Rule 24 requires specs with at least one path operation to declare at least
+// one entry under `components.securitySchemes` (specs without path operations
+// are exempt from requiring schemes), and validates every declared scheme:
+//   - JWT/Bearer-named schemes (names containing "jwt" or "bearer",
+//     case-insensitively) must use type "http".
+//   - Schemes must define a supported "type" (apiKey, http, oauth2, or
+//     openIdConnect).
 //   - apiKey schemes must define a non-empty "name" and a valid "in"
-//     (header, query, cookie).
+//     (header, query, or cookie).
 //   - http schemes must define a scheme from the supported allowlist (bearer,
 //     basic).
-//   - oauth2 schemes must define flows, at least one configured flow, and at
-//     least one scope per flow.
+//   - oauth2 schemes must define flows and at least one configured flow; each
+//     configured flow must define its required URLs (authorizationUrl and/or
+//     tokenUrl) and a non-nil scopes map (explicitly empty maps are accepted).
 //   - openIdConnect schemes must define a non-empty openIdConnectUrl.
 //
-// Schemes are visited in sorted name order and locations are emitted in
-// deterministic order so the validator output is stable regardless of Go map
-// iteration order.
+// Schemes are visited in sorted name order and OAuth2 flows are checked in
+// fixed order so the validator output is stable regardless of Go map iteration
+// order.
 func checkRule24(filePath string, doc *openapi3.T, opts AuditOptions) []Violation {
 	sev := classifyDesignIssue(opts)
 	if doc == nil || doc.Paths == nil {
@@ -431,9 +435,9 @@ func checkRule24(filePath string, doc *openapi3.T, opts AuditOptions) []Violatio
 					out = append(out, newRule24Violation(filePath, name, sev,
 						`OAuth2 security scheme %q flow %q must define "tokenUrl".`, fc.flowType))
 				}
-				// Finding 1: nil scopes are rejected; explicitly empty but
-				// non-nil scopes maps are accepted (aligned with the OpenAPI
-				// model where scopes is a map and an empty map is valid).
+				// Nil scopes are rejected; explicitly empty but non-nil scopes
+				// maps are accepted (aligned with the OpenAPI model where
+				// scopes is a map and an empty map is valid).
 				if fc.flow.Scopes == nil {
 					out = append(out, newRule24Violation(filePath, name, sev,
 						`OAuth2 security scheme %q flow %q must define at least one scope.`, fc.flowType))
