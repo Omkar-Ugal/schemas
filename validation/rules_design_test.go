@@ -1013,6 +1013,220 @@ func TestCheckRule24_APIKeyInvalidIn(t *testing.T) {
 	}
 }
 
+func TestCheckRule24_DeterministicOrdering(t *testing.T) {
+	doc := &openapi3.T{
+		OpenAPI: "3.0.0",
+		Info:    &openapi3.Info{Title: "Test", Version: "v1"},
+		Paths:   openapi3.NewPaths(),
+		Components: &openapi3.Components{
+			SecuritySchemes: openapi3.SecuritySchemes{
+				"zeta": &openapi3.SecuritySchemeRef{
+					Value: &openapi3.SecurityScheme{Type: "http"},
+				},
+				"alpha": &openapi3.SecuritySchemeRef{
+					Value: &openapi3.SecurityScheme{Type: "apiKey", In: "header"},
+				},
+				"gamma": &openapi3.SecuritySchemeRef{
+					Value: &openapi3.SecurityScheme{Type: "openIdConnect"},
+				},
+			},
+		},
+	}
+
+	// Run twice; map iteration order is random, so identical output proves
+	// the violation ordering is deterministic and sorted by scheme name.
+	var first, second []string
+	for i := 0; i < 2; i++ {
+		vs := checkRule24("api.yml", doc, AuditOptions{})
+		msgs := make([]string, 0, len(vs))
+		for _, v := range vs {
+			msgs = append(msgs, v.Message)
+		}
+		if i == 0 {
+			first = msgs
+		} else {
+			second = msgs
+		}
+	}
+
+	if len(first) != 3 {
+		t.Fatalf("expected 3 violations, got %d: %+v", len(first), first)
+	}
+	if len(first) != len(second) {
+		t.Fatalf("violation count differs across runs: %d vs %d", len(first), len(second))
+	}
+	for i := range first {
+		if first[i] != second[i] {
+			t.Fatalf("violation ordering not deterministic: run1=%q run2=%q", first, second)
+		}
+	}
+
+	// Expect sorted order by scheme name: alpha, gamma, zeta.
+	want := []string{
+		`Security scheme "alpha" of type "apiKey" must define a "name".`,
+		`Security scheme "gamma" of type "openIdConnect" must define a non-empty "openIdConnectUrl".`,
+		`Security scheme "zeta" of type "http" must define a scheme.`,
+	}
+	for i, w := range want {
+		if first[i] != w {
+			t.Fatalf("violation %d = %q, want %q", i, first[i], w)
+		}
+	}
+}
+
+func TestCheckRule24_JWTNameVariations(t *testing.T) {
+	names := []string{"bearerAuth", "jwtAuth", "jwt_token", "myJWTBearer"}
+	for _, name := range names {
+		doc := &openapi3.T{
+			OpenAPI: "3.0.0",
+			Info:    &openapi3.Info{Title: "Test", Version: "v1"},
+			Paths:   openapi3.NewPaths(),
+			Components: &openapi3.Components{
+				SecuritySchemes: openapi3.SecuritySchemes{
+					name: &openapi3.SecuritySchemeRef{
+						Value: &openapi3.SecurityScheme{
+							Type: "apiKey",
+							Name: "Authorization",
+							In:   "header",
+						},
+					},
+				},
+			},
+		}
+
+		vs := checkRule24("api.yml", doc, AuditOptions{})
+		if len(vs) != 1 {
+			t.Fatalf("scheme %q: expected 1 violation, got %d: %+v", name, len(vs), vs)
+		}
+		if !strings.Contains(vs[0].Message, `should use type "http"`) {
+			t.Errorf("scheme %q: expected JWT/Bearer http hint, got %q", name, vs[0].Message)
+		}
+	}
+}
+
+func TestCheckRule24_JWTNamedValidHTTP(t *testing.T) {
+	doc := &openapi3.T{
+		OpenAPI: "3.0.0",
+		Info:    &openapi3.Info{Title: "Test", Version: "v1"},
+		Paths:   openapi3.NewPaths(),
+		Components: &openapi3.Components{
+			SecuritySchemes: openapi3.SecuritySchemes{
+				"jwt": &openapi3.SecuritySchemeRef{
+					Value: &openapi3.SecurityScheme{
+						Type:   "http",
+						Scheme: "bearer",
+					},
+				},
+				"bearerAuth": &openapi3.SecuritySchemeRef{
+					Value: &openapi3.SecurityScheme{
+						Type:   "http",
+						Scheme: "bearer",
+					},
+				},
+			},
+		},
+	}
+
+	vs := checkRule24("api.yml", doc, AuditOptions{})
+	if len(vs) != 0 {
+		t.Fatalf("expected 0 violations for JWT/Bearer http schemes, got %d: %+v", len(vs), vs)
+	}
+}
+
+func TestCheckRule24_OpenIDConnectMissingURL(t *testing.T) {
+	doc := &openapi3.T{
+		OpenAPI: "3.0.0",
+		Info:    &openapi3.Info{Title: "Test", Version: "v1"},
+		Paths:   openapi3.NewPaths(),
+		Components: &openapi3.Components{
+			SecuritySchemes: openapi3.SecuritySchemes{
+				"oidc": &openapi3.SecuritySchemeRef{
+					Value: &openapi3.SecurityScheme{
+						Type: "openIdConnect",
+					},
+				},
+			},
+		},
+	}
+
+	vs := checkRule24("api.yml", doc, AuditOptions{})
+	if len(vs) != 1 {
+		t.Fatalf("expected 1 violation, got %d", len(vs))
+	}
+}
+
+func TestCheckRule24_OpenIDConnectValid(t *testing.T) {
+	doc := &openapi3.T{
+		OpenAPI: "3.0.0",
+		Info:    &openapi3.Info{Title: "Test", Version: "v1"},
+		Paths:   openapi3.NewPaths(),
+		Components: &openapi3.Components{
+			SecuritySchemes: openapi3.SecuritySchemes{
+				"oidc": &openapi3.SecuritySchemeRef{
+					Value: &openapi3.SecurityScheme{
+						Type:             "openIdConnect",
+						OpenIdConnectUrl: "https://example.com/.well-known/openid-configuration",
+					},
+				},
+			},
+		},
+	}
+
+	vs := checkRule24("api.yml", doc, AuditOptions{})
+	if len(vs) != 0 {
+		t.Fatalf("expected 0 violations, got %d", len(vs))
+	}
+}
+
+func TestCheckRule24_APIKeyValidLocations(t *testing.T) {
+	for _, loc := range []string{"header", "query", "cookie"} {
+		doc := &openapi3.T{
+			OpenAPI: "3.0.0",
+			Info:    &openapi3.Info{Title: "Test", Version: "v1"},
+			Paths:   openapi3.NewPaths(),
+			Components: &openapi3.Components{
+				SecuritySchemes: openapi3.SecuritySchemes{
+					"apiKey": &openapi3.SecuritySchemeRef{
+						Value: &openapi3.SecurityScheme{
+							Type: "apiKey",
+							Name: "X-API-Key",
+							In:   loc,
+						},
+					},
+				},
+			},
+		}
+
+		vs := checkRule24("api.yml", doc, AuditOptions{})
+		if len(vs) != 0 {
+			t.Fatalf("location %q: expected 0 violations, got %d: %+v", loc, len(vs), vs)
+		}
+	}
+}
+
+func TestCheckRule24_HTTPNegotiateRejected(t *testing.T) {
+	doc := &openapi3.T{
+		OpenAPI: "3.0.0",
+		Info:    &openapi3.Info{Title: "Test", Version: "v1"},
+		Paths:   openapi3.NewPaths(),
+		Components: &openapi3.Components{
+			SecuritySchemes: openapi3.SecuritySchemes{
+				"httpAuth": &openapi3.SecuritySchemeRef{
+					Value: &openapi3.SecurityScheme{
+						Type:   "http",
+						Scheme: "negotiate",
+					},
+				},
+			},
+		},
+	}
+
+	vs := checkRule24("api.yml", doc, AuditOptions{})
+	if len(vs) != 1 {
+		t.Fatalf("expected 1 violation, got %d", len(vs))
+	}
+}
+
 // ---------------------------------------------------------------------------
 // Rule 28: Response codes match method semantics
 // ---------------------------------------------------------------------------
