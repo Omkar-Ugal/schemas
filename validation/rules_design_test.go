@@ -1305,10 +1305,11 @@ func TestCheckRule24_OAuth2PopulatedScopesAccepted(t *testing.T) {
 
 func TestCheckRule24_OAuth2FlowURLs(t *testing.T) {
 	tests := []struct {
-		name      string
-		flowType  string
-		flow      *openapi3.OAuthFlow
-		wantCount int
+		name        string
+		flowType    string
+		flow        *openapi3.OAuthFlow
+		wantCount   int
+		wantMessage string
 	}{
 		{
 			name:     "implicit missing authorizationUrl",
@@ -1370,10 +1371,11 @@ func TestCheckRule24_OAuth2FlowURLs(t *testing.T) {
 			wantCount: 0,
 		},
 		{
-			name:      "clientCredentials missing tokenUrl",
-			flowType:  "clientCredentials",
-			flow:      &openapi3.OAuthFlow{Scopes: map[string]string{"read": "r"}},
-			wantCount: 1,
+			name:        "clientCredentials missing tokenUrl",
+			flowType:    "clientCredentials",
+			flow:        &openapi3.OAuthFlow{Scopes: map[string]string{"read": "r"}},
+			wantCount:   1,
+			wantMessage: `OAuth2 security scheme "oauth2" flow "clientCredentials" must define "tokenUrl".`,
 		},
 		{
 			name:     "clientCredentials valid",
@@ -1396,6 +1398,9 @@ func TestCheckRule24_OAuth2FlowURLs(t *testing.T) {
 				if v.RuleNumber != 24 {
 					t.Errorf("expected rule 24, got %d", v.RuleNumber)
 				}
+			}
+			if tt.wantMessage != "" && vs[0].Message != tt.wantMessage {
+				t.Errorf("expected OAuth2 message %q, got %q", tt.wantMessage, vs[0].Message)
 			}
 		})
 	}
@@ -1444,8 +1449,9 @@ func TestCheckRule24_UnsupportedTypeReported(t *testing.T) {
 	if len(vs) != 1 {
 		t.Fatalf("expected 1 violation for unsupported type, got %d: %+v", len(vs), vs)
 	}
-	if !strings.Contains(vs[0].Message, `unsupported type`) {
-		t.Errorf("expected unsupported-type violation, got %q", vs[0].Message)
+	want := `Security scheme "weird" uses unsupported type "foo". Supported types: apiKey, http, oauth2, openIdConnect.`
+	if vs[0].Message != want {
+		t.Errorf("expected unsupported-type message %q, got %q", want, vs[0].Message)
 	}
 }
 

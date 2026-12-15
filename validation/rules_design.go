@@ -436,7 +436,8 @@ func checkRule24(filePath string, doc *openapi3.T, opts AuditOptions) []Violatio
 					`Security scheme %q must define a "type".`))
 			} else {
 				out = append(out, newRule24Violation(filePath, name, sev,
-					`Security scheme %q uses unsupported type %q. Supported types: apiKey, http, oauth2, openIdConnect.`))
+					`Security scheme %q uses unsupported type %q. Supported types: apiKey, http, oauth2, openIdConnect.`,
+					scheme.Type))
 			}
 		}
 	}
