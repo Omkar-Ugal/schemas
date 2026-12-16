@@ -2,6 +2,7 @@ package validation
 
 import (
 	"fmt"
+	"net/url"
 	"regexp"
 	"sort"
 	"strings"
@@ -272,21 +273,219 @@ func checkRule23(filePath string, doc *openapi3.T, opts AuditOptions) []Violatio
 	return out
 }
 
-// --- Rule 24: api.yml must declare a security scheme ---
+// --- Rule 24: api.yml must declare and configure security schemes ---
 
 func checkRule24(filePath string, doc *openapi3.T, opts AuditOptions) []Violation {
-	if doc == nil || doc.Paths == nil {
+	if doc == nil {
 		return nil
 	}
 	var out []Violation
 	schemes := doc.Components
 	if schemes == nil || schemes.SecuritySchemes == nil || len(schemes.SecuritySchemes) == 0 {
+		if hasRule24Operation(doc) {
+			out = append(out, Violation{
+				File: filePath, Message: "No security schemes declared. api.yml files with path operations must define at least one entry under `components.securitySchemes`.",
+				Severity: classifyDesignIssue(opts), RuleNumber: 24,
+			})
+		}
+		return out
+	}
+
+	for name, schemeRef := range schemes.SecuritySchemes {
+		if schemeRef == nil || schemeRef.Value == nil {
+			continue
+		}
+		scheme := schemeRef.Value
+		switch strings.ToLower(strings.TrimSpace(scheme.Type)) {
+		case "http":
+			if !isValidHTTPAuthenticationScheme(scheme.Scheme) {
+				out = append(out, Violation{
+					File:       filePath,
+					Message:    fmt.Sprintf("Security scheme `%s` is HTTP type but has an invalid or missing `scheme`.", name),
+					Severity:   classifyDesignIssue(opts),
+					RuleNumber: 24,
+				})
+			}
+		case "apikey":
+			if strings.TrimSpace(scheme.Name) == "" {
+				out = append(out, Violation{
+					File:       filePath,
+					Message:    fmt.Sprintf("API key security scheme `%s` is missing `name`.", name),
+					Severity:   classifyDesignIssue(opts),
+					RuleNumber: 24,
+				})
+			}
+			switch strings.ToLower(strings.TrimSpace(scheme.In)) {
+			case "query", "header", "cookie":
+			default:
+				out = append(out, Violation{
+					File:       filePath,
+					Message:    fmt.Sprintf("API key security scheme `%s` must set `in` to `query`, `header`, or `cookie`.", name),
+					Severity:   classifyDesignIssue(opts),
+					RuleNumber: 24,
+				})
+			}
+		case "oauth2":
+			out = append(out, checkOAuth2SecurityScheme(filePath, name, scheme, opts)...)
+		case "openidconnect":
+			if !isValidAbsoluteURL(scheme.OpenIdConnectUrl) {
+				out = append(out, Violation{
+					File:       filePath,
+					Message:    fmt.Sprintf("OpenID Connect security scheme `%s` must set `openIdConnectUrl` to a valid absolute URL.", name),
+					Severity:   classifyDesignIssue(opts),
+					RuleNumber: 24,
+				})
+			}
+		case "mutualtls":
+		default:
+			out = append(out, Violation{
+				File:       filePath,
+				Message:    fmt.Sprintf("Security scheme `%s` has unsupported `type: %s`. Supported types are `apiKey`, `http`, `oauth2`, `openIdConnect`, and `mutualTLS`.", name, scheme.Type),
+				Severity:   classifyDesignIssue(opts),
+				RuleNumber: 24,
+			})
+		}
+
+		lowerName := strings.ToLower(strings.TrimSpace(name))
+		if lowerName == "jwt" || lowerName == "bearer" {
+			if !strings.EqualFold(strings.TrimSpace(scheme.Type), "http") ||
+				!strings.EqualFold(strings.TrimSpace(scheme.Scheme), "bearer") {
+				out = append(out, Violation{
+					File:       filePath,
+					Message:    fmt.Sprintf("Security scheme `%s` is named for bearer authentication and must use `type: http` with `scheme: bearer`.", name),
+					Severity:   classifyDesignIssue(opts),
+					RuleNumber: 24,
+				})
+			}
+		}
+	}
+	return out
+}
+
+func hasRule24Operation(doc *openapi3.T) bool {
+	if doc == nil || doc.Paths == nil {
+		return false
+	}
+	for _, item := range doc.Paths.Map() {
+		if item == nil {
+			continue
+		}
+		if item.Get != nil || item.Put != nil || item.Post != nil ||
+			item.Delete != nil || item.Options != nil || item.Head != nil ||
+			item.Patch != nil || item.Trace != nil {
+			return true
+		}
+	}
+	return false
+}
+
+func checkOAuth2SecurityScheme(filePath, name string, scheme *openapi3.SecurityScheme, opts AuditOptions) []Violation {
+	var out []Violation
+	if scheme.Flows == nil {
+		return append(out, Violation{
+			File:       filePath,
+			Message:    fmt.Sprintf("OAuth2 security scheme `%s` is missing `flows`.", name),
+			Severity:   classifyDesignIssue(opts),
+			RuleNumber: 24,
+		})
+	}
+
+	flows := []struct {
+		label      string
+		flow       *openapi3.OAuthFlow
+		needsAuth  bool
+		needsToken bool
+	}{
+		{"implicit", scheme.Flows.Implicit, true, false},
+		{"password", scheme.Flows.Password, false, true},
+		{"clientCredentials", scheme.Flows.ClientCredentials, false, true},
+		{"authorizationCode", scheme.Flows.AuthorizationCode, true, true},
+	}
+	configured := 0
+	for _, entry := range flows {
+		if entry.flow == nil {
+			continue
+		}
+		configured++
+		if entry.flow.Scopes == nil {
+			out = append(out, Violation{
+				File:       filePath,
+				Message:    fmt.Sprintf("OAuth2 security scheme `%s` flow `%s` must declare a `scopes` map.", name, entry.label),
+				Severity:   classifyDesignIssue(opts),
+				RuleNumber: 24,
+			})
+		}
+		if entry.needsAuth && !isValidOAuth2URL(entry.flow.AuthorizationURL) {
+			out = append(out, Violation{
+				File:       filePath,
+				Message:    fmt.Sprintf("OAuth2 security scheme `%s` flow `%s` must set `authorizationUrl` to a valid URL.", name, entry.label),
+				Severity:   classifyDesignIssue(opts),
+				RuleNumber: 24,
+			})
+		}
+		if entry.needsToken && !isValidOAuth2URL(entry.flow.TokenURL) {
+			out = append(out, Violation{
+				File:       filePath,
+				Message:    fmt.Sprintf("OAuth2 security scheme `%s` flow `%s` must set `tokenUrl` to a valid URL.", name, entry.label),
+				Severity:   classifyDesignIssue(opts),
+				RuleNumber: 24,
+			})
+		}
+		if entry.flow.RefreshURL != "" && !isValidOAuth2URL(entry.flow.RefreshURL) {
+			out = append(out, Violation{
+				File:       filePath,
+				Message:    fmt.Sprintf("OAuth2 security scheme `%s` flow `%s` has an invalid `refreshUrl`.", name, entry.label),
+				Severity:   classifyDesignIssue(opts),
+				RuleNumber: 24,
+			})
+		}
+	}
+	if configured == 0 {
 		out = append(out, Violation{
-			File: filePath, Message: "No security schemes declared. api.yml files with path operations must define at least one entry under `components.securitySchemes`.",
-			Severity: classifyDesignIssue(opts), RuleNumber: 24,
+			File:       filePath,
+			Message:    fmt.Sprintf("OAuth2 security scheme `%s` must configure at least one flow.", name),
+			Severity:   classifyDesignIssue(opts),
+			RuleNumber: 24,
 		})
 	}
 	return out
+}
+
+var httpAuthenticationSchemePattern = regexp.MustCompile(`^[!#$%&'*+\-.^_` + "`" + `|~0-9A-Za-z]+$`)
+
+func isValidHTTPAuthenticationScheme(scheme string) bool {
+	scheme = strings.TrimSpace(scheme)
+	return httpAuthenticationSchemePattern.MatchString(scheme)
+}
+
+func isValidAbsoluteURL(raw string) bool {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || strings.ContainsAny(raw, " \t\r\n") {
+		return false
+	}
+	parsed, err := url.Parse(raw)
+	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
+		return false
+	}
+	return parsed.Scheme == "http" || parsed.Scheme == "https"
+}
+
+func isValidOAuth2URL(raw string) bool {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || strings.ContainsAny(raw, " \t\r\n") {
+		return false
+	}
+	parsed, err := url.Parse(raw)
+	if err != nil {
+		return false
+	}
+	if parsed.Scheme == "" {
+		return strings.HasPrefix(raw, "/") ||
+			strings.HasPrefix(raw, "./") ||
+			strings.HasPrefix(raw, "../") ||
+			strings.Contains(raw, "/")
+	}
+	return (parsed.Scheme == "http" || parsed.Scheme == "https") && parsed.Host != ""
 }
 
 // --- Rule 25: List endpoints must reference pagination parameters ---

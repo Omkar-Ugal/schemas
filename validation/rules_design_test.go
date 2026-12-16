@@ -800,6 +800,197 @@ func TestCheckRule28_DeleteCollectionPathIgnored(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
+// Rule 24: security schemes must be declared and valid
+// ---------------------------------------------------------------------------
+
+func rule24Doc(schemes openapi3.SecuritySchemes) *openapi3.T {
+	doc := &openapi3.T{
+		OpenAPI: "3.0.0",
+		Info:    &openapi3.Info{Title: "Test", Version: "v1"},
+		Paths:   openapi3.NewPaths(),
+		Components: &openapi3.Components{
+			SecuritySchemes: schemes,
+		},
+	}
+	return doc
+}
+
+func rule24Scheme(scheme *openapi3.SecurityScheme) openapi3.SecuritySchemes {
+	return openapi3.SecuritySchemes{
+		"test": &openapi3.SecuritySchemeRef{Value: scheme},
+	}
+}
+
+func TestCheckRule24_NoSchemesWithOperation(t *testing.T) {
+	doc := rule24Doc(nil)
+	doc.Paths.Set("/api/test", &openapi3.PathItem{Get: &openapi3.Operation{}})
+
+	vs := checkRule24("api.yml", doc, AuditOptions{})
+	if len(vs) != 1 || vs[0].RuleNumber != 24 {
+		t.Fatalf("expected 1 Rule 24 violation for missing schemes, got %#v", vs)
+	}
+}
+
+func TestCheckRule24_DeclaredSchemesValidatedWhenPathsNil(t *testing.T) {
+	doc := rule24Doc(rule24Scheme(&openapi3.SecurityScheme{
+		Type: "oauth2",
+	}))
+	doc.Paths = nil
+
+	vs := checkRule24("api.yml", doc, AuditOptions{})
+	if len(vs) == 0 {
+		t.Fatal("expected declared OAuth2 scheme with no flows to be validated when paths is nil")
+	}
+	if len(vs) != 1 || !strings.Contains(vs[0].Message, "missing `flows`") {
+		t.Errorf("unexpected violations: %#v", vs)
+	}
+}
+
+func TestCheckRule24_HTTPAuthenticationSchemes(t *testing.T) {
+	tests := []struct {
+		name    string
+		scheme  string
+		wantBad bool
+	}{
+		{name: "bearer", scheme: "bearer"},
+		{name: "basic", scheme: "basic"},
+		{name: "digest", scheme: "digest"},
+		{name: "negotiate", scheme: "negotiate"},
+		{name: "missing", scheme: "", wantBad: true},
+		{name: "whitespace", scheme: "bear er", wantBad: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			doc := rule24Doc(rule24Scheme(&openapi3.SecurityScheme{Type: "http", Scheme: tt.scheme}))
+			vs := checkRule24("api.yml", doc, AuditOptions{})
+			if tt.wantBad && len(vs) == 0 {
+				t.Fatal("expected invalid HTTP scheme to be rejected")
+			}
+			if !tt.wantBad && len(vs) != 0 {
+				t.Fatalf("valid HTTP scheme was rejected: %#v", vs)
+			}
+		})
+	}
+}
+
+func TestCheckRule24_APIKeyFields(t *testing.T) {
+	valid := rule24Doc(rule24Scheme(&openapi3.SecurityScheme{Type: "apiKey", Name: "X-API-Key", In: "header"}))
+	if vs := checkRule24("api.yml", valid, AuditOptions{}); len(vs) != 0 {
+		t.Fatalf("valid API key scheme was rejected: %#v", vs)
+	}
+
+	invalid := rule24Doc(rule24Scheme(&openapi3.SecurityScheme{Type: "apiKey", Name: "", In: "body"}))
+	vs := checkRule24("api.yml", invalid, AuditOptions{})
+	if len(vs) != 2 {
+		t.Fatalf("expected API key name and location violations, got %#v", vs)
+	}
+}
+
+func TestCheckRule24_OAuth2FlowsAndScopes(t *testing.T) {
+	valid := rule24Doc(rule24Scheme(&openapi3.SecurityScheme{
+		Type: "oauth2",
+		Flows: &openapi3.OAuthFlows{
+			AuthorizationCode: &openapi3.OAuthFlow{
+				AuthorizationURL: "/oauth/authorize",
+				TokenURL:         "./oauth/token",
+				RefreshURL:       "../oauth/refresh",
+				Scopes:           map[string]string{},
+			},
+		},
+	}))
+	if vs := checkRule24("api.yml", valid, AuditOptions{}); len(vs) != 0 {
+		t.Fatalf("valid relative OAuth2 URLs and empty scopes were rejected: %#v", vs)
+	}
+
+	invalid := rule24Doc(rule24Scheme(&openapi3.SecurityScheme{
+		Type: "oauth2",
+		Flows: &openapi3.OAuthFlows{
+			Implicit: &openapi3.OAuthFlow{
+				AuthorizationURL: "://bad",
+				Scopes:           nil,
+			},
+			ClientCredentials: &openapi3.OAuthFlow{
+				TokenURL: "not-a-url",
+				Scopes:   map[string]string{},
+			},
+		},
+	}))
+	vs := checkRule24("api.yml", invalid, AuditOptions{})
+	if len(vs) != 3 {
+		t.Fatalf("expected missing authorization, missing token, and missing scopes violations, got %#v", vs)
+	}
+}
+
+func TestCheckRule24_OAuth2RequiresFlows(t *testing.T) {
+	doc := rule24Doc(rule24Scheme(&openapi3.SecurityScheme{
+		Type:  "oauth2",
+		Flows: &openapi3.OAuthFlows{},
+	}))
+	vs := checkRule24("api.yml", doc, AuditOptions{})
+	if len(vs) != 1 || !strings.Contains(vs[0].Message, "at least one flow") {
+		t.Fatalf("expected missing configured OAuth2 flow violation, got %#v", vs)
+	}
+}
+
+func TestCheckRule24_OpenIDConnectURL(t *testing.T) {
+	valid := rule24Doc(rule24Scheme(&openapi3.SecurityScheme{
+		Type: "openIdConnect", OpenIdConnectUrl: "https://example.com/.well-known/openid-configuration",
+	}))
+	if vs := checkRule24("api.yml", valid, AuditOptions{}); len(vs) != 0 {
+		t.Fatalf("valid OpenID Connect URL was rejected: %#v", vs)
+	}
+
+	for _, raw := range []string{"", "not-a-url", "://bad"} {
+		doc := rule24Doc(rule24Scheme(&openapi3.SecurityScheme{
+			Type: "openIdConnect", OpenIdConnectUrl: raw,
+		}))
+		if vs := checkRule24("api.yml", doc, AuditOptions{}); len(vs) != 1 {
+			t.Fatalf("OpenID Connect URL %q should be invalid, got %#v", raw, vs)
+		}
+	}
+}
+
+func TestCheckRule24_JWTAndBearerNamesRequireBearerHTTP(t *testing.T) {
+	tests := []struct {
+		name   string
+		scheme *openapi3.SecurityScheme
+	}{
+		{name: "jwt", scheme: &openapi3.SecurityScheme{Type: "apiKey", Name: "Authorization", In: "header"}},
+		{name: "bearer", scheme: &openapi3.SecurityScheme{Type: "http", Scheme: "basic"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			doc := rule24Doc(openapi3.SecuritySchemes{
+				tt.name: &openapi3.SecuritySchemeRef{Value: tt.scheme},
+			})
+			if vs := checkRule24("api.yml", doc, AuditOptions{}); len(vs) == 0 {
+				t.Fatal("expected JWT/Bearer-named scheme to require HTTP Bearer")
+			}
+		})
+	}
+}
+
+func TestCheckRule24_HEADOptionsAndTraceDetectMissingSchemes(t *testing.T) {
+	tests := []struct {
+		name     string
+		pathItem *openapi3.PathItem
+	}{
+		{name: "head", pathItem: &openapi3.PathItem{Head: &openapi3.Operation{}}},
+		{name: "options", pathItem: &openapi3.PathItem{Options: &openapi3.Operation{}}},
+		{name: "trace", pathItem: &openapi3.PathItem{Trace: &openapi3.Operation{}}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			doc := rule24Doc(nil)
+			doc.Paths.Set("/api/test", tt.pathItem)
+			if vs := checkRule24("api.yml", doc, AuditOptions{}); len(vs) != 1 {
+				t.Fatalf("expected missing scheme violation for %s operation, got %#v", tt.name, vs)
+			}
+		})
+	}
+}
+
+// ---------------------------------------------------------------------------
 // Rule 47: 2xx responses (except 204 and 205) must have content and schema
 // ---------------------------------------------------------------------------
 
@@ -822,6 +1013,24 @@ func TestCheckRule47_MissingContent(t *testing.T) {
 	}
 	if !strings.Contains(vs[0].Message, "missing a `content` block") {
 		t.Errorf("expected message about missing content, got %q", vs[0].Message)
+	}
+}
+
+func TestCheckRule47_HEADHasNoBodyFalsePositive(t *testing.T) {
+	doc := &openapi3.T{
+		OpenAPI: "3.0.0",
+		Info:    &openapi3.Info{Title: "Test", Version: "v1"},
+		Paths:   openapi3.NewPaths(),
+	}
+	desc := "Success"
+	responses := openapi3.NewResponses()
+	responses.Set("200", &openapi3.ResponseRef{Value: &openapi3.Response{Description: &desc}})
+	doc.Paths.Set("/api/test", &openapi3.PathItem{
+		Head: &openapi3.Operation{Responses: responses},
+	})
+
+	if vs := checkRule47("api.yml", doc, AuditOptions{}); len(vs) != 0 {
+		t.Fatalf("HEAD 200 response must not require a body, got %#v", vs)
 	}
 }
 
