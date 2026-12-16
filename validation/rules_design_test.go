@@ -629,6 +629,50 @@ func TestCheckRule24_NoOperationsDoesNotRequireSecuritySchemes(t *testing.T) {
 	}
 }
 
+func TestCheckRule24_HeadOptionsTraceOperationsRequireSecuritySchemes(t *testing.T) {
+	tests := []struct {
+		name       string
+		pathItem   *openapi3.PathItem
+		methodName string
+	}{
+		{
+			name:       "head",
+			methodName: "head",
+			pathItem:   &openapi3.PathItem{Head: &openapi3.Operation{Responses: openapi3.NewResponses()}},
+		},
+		{
+			name:       "options",
+			methodName: "options",
+			pathItem:   &openapi3.PathItem{Options: &openapi3.Operation{Responses: openapi3.NewResponses()}},
+		},
+		{
+			name:       "trace",
+			methodName: "trace",
+			pathItem:   &openapi3.PathItem{Trace: &openapi3.Operation{Responses: openapi3.NewResponses()}},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			doc := &openapi3.T{
+				OpenAPI: "3.0.0",
+				Info:    &openapi3.Info{Title: "Test", Version: "v1"},
+				Paths:   openapi3.NewPaths(),
+			}
+			doc.Paths.Set("/test", tt.pathItem)
+
+			if getOperation(tt.pathItem, tt.methodName) == nil {
+				t.Fatalf("getOperation did not detect %s operation", tt.methodName)
+			}
+
+			vs := checkRule24("api.yml", doc, AuditOptions{})
+			if len(vs) != 1 {
+				t.Fatalf("expected 1 violation for %s-only spec, got %d", tt.methodName, len(vs))
+			}
+		})
+	}
+}
+
 func TestCheckRule24_JWTSchemeMustUseHTTP(t *testing.T) {
 	doc := &openapi3.T{
 		OpenAPI: "3.0.0",
