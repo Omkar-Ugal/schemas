@@ -858,6 +858,8 @@ func TestCheckRule24_HTTPAuthenticationSchemes(t *testing.T) {
 		{name: "negotiate", scheme: "negotiate"},
 		{name: "missing", scheme: "", wantBad: true},
 		{name: "whitespace", scheme: "bear er", wantBad: true},
+		{name: "surrounding-whitespace", scheme: " bearer ", wantBad: true},
+		{name: "tab", scheme: "bearer\t", wantBad: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -883,6 +885,11 @@ func TestCheckRule24_APIKeyFields(t *testing.T) {
 	vs := checkRule24("api.yml", invalid, AuditOptions{})
 	if len(vs) != 2 {
 		t.Fatalf("expected API key name and location violations, got %#v", vs)
+	}
+
+	whitespaceName := rule24Doc(rule24Scheme(&openapi3.SecurityScheme{Type: "apiKey", Name: " X-API-Key ", In: "header"}))
+	if vs := checkRule24("api.yml", whitespaceName, AuditOptions{}); len(vs) != 1 {
+		t.Fatalf("expected whitespace-padded API key name to be rejected, got %#v", vs)
 	}
 }
 
@@ -936,6 +943,22 @@ func TestCheckRule24_OAuth2AcceptsBareRelativeURL(t *testing.T) {
 	if vs := checkRule24("api.yml", doc, AuditOptions{}); len(vs) != 0 {
 		t.Fatalf("bare relative OAuth2 URLs were rejected: %#v", vs)
 	}
+
+	for _, raw := range []string{" authorize", "authorize ", "author ize", "http://"} {
+		doc := rule24Doc(rule24Scheme(&openapi3.SecurityScheme{
+			Type: "oauth2",
+			Flows: &openapi3.OAuthFlows{
+				AuthorizationCode: &openapi3.OAuthFlow{
+					AuthorizationURL: raw,
+					TokenURL:         "token",
+					Scopes:           map[string]string{},
+				},
+			},
+		}))
+		if vs := checkRule24("api.yml", doc, AuditOptions{}); len(vs) != 1 {
+			t.Fatalf("malformed OAuth2 URL %q should be rejected, got %#v", raw, vs)
+		}
+	}
 }
 
 func TestCheckRule24_OpenAPISecuritySchemeEnumCasing(t *testing.T) {
@@ -944,7 +967,9 @@ func TestCheckRule24_OpenAPISecuritySchemeEnumCasing(t *testing.T) {
 		scheme *openapi3.SecurityScheme
 	}{
 		{name: "type", scheme: &openapi3.SecurityScheme{Type: "OAUTH2", Flows: &openapi3.OAuthFlows{}}},
+		{name: "type-whitespace", scheme: &openapi3.SecurityScheme{Type: " oauth2 ", Flows: &openapi3.OAuthFlows{}}},
 		{name: "api-key-location", scheme: &openapi3.SecurityScheme{Type: "apiKey", Name: "key", In: "Header"}},
+		{name: "api-key-location-whitespace", scheme: &openapi3.SecurityScheme{Type: "apiKey", Name: "key", In: " header "}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -975,7 +1000,7 @@ func TestCheckRule24_OpenIDConnectURL(t *testing.T) {
 		t.Fatalf("valid OpenID Connect URL was rejected: %#v", vs)
 	}
 
-	for _, raw := range []string{"", "not-a-url", "://bad"} {
+	for _, raw := range []string{"", "not-a-url", "://bad", " https://example.com/openid", "https://example.com/a b"} {
 		doc := rule24Doc(rule24Scheme(&openapi3.SecurityScheme{
 			Type: "openIdConnect", OpenIdConnectUrl: raw,
 		}))

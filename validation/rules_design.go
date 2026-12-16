@@ -293,10 +293,16 @@ func checkRule24(filePath string, doc *openapi3.T, opts AuditOptions) []Violatio
 
 	for name, schemeRef := range schemes.SecuritySchemes {
 		if schemeRef == nil || schemeRef.Value == nil {
+			out = append(out, Violation{
+				File:       filePath,
+				Message:    fmt.Sprintf("Security scheme `%s` is missing its scheme definition.", name),
+				Severity:   classifyDesignIssue(opts),
+				RuleNumber: 24,
+			})
 			continue
 		}
 		scheme := schemeRef.Value
-		switch strings.TrimSpace(scheme.Type) {
+		switch scheme.Type {
 		case "http":
 			if !isValidHTTPAuthenticationScheme(scheme.Scheme) {
 				out = append(out, Violation{
@@ -307,7 +313,7 @@ func checkRule24(filePath string, doc *openapi3.T, opts AuditOptions) []Violatio
 				})
 			}
 		case "apiKey":
-			if strings.TrimSpace(scheme.Name) == "" {
+			if !isValidAPIKeyName(scheme.Name) {
 				out = append(out, Violation{
 					File:       filePath,
 					Message:    fmt.Sprintf("API key security scheme `%s` is missing `name`.", name),
@@ -315,7 +321,7 @@ func checkRule24(filePath string, doc *openapi3.T, opts AuditOptions) []Violatio
 					RuleNumber: 24,
 				})
 			}
-			switch strings.TrimSpace(scheme.In) {
+			switch scheme.In {
 			case "query", "header", "cookie":
 			default:
 				out = append(out, Violation{
@@ -346,10 +352,9 @@ func checkRule24(filePath string, doc *openapi3.T, opts AuditOptions) []Violatio
 			})
 		}
 
-		lowerName := strings.ToLower(strings.TrimSpace(name))
+		lowerName := strings.ToLower(name)
 		if lowerName == "jwt" || lowerName == "bearer" {
-			if !strings.EqualFold(strings.TrimSpace(scheme.Type), "http") ||
-				!strings.EqualFold(strings.TrimSpace(scheme.Scheme), "bearer") {
+			if scheme.Type != "http" || scheme.Scheme != "bearer" {
 				out = append(out, Violation{
 					File:       filePath,
 					Message:    fmt.Sprintf("Security scheme `%s` is named for bearer authentication and must use `type: http` with `scheme: bearer`.", name),
@@ -454,13 +459,15 @@ func checkOAuth2SecurityScheme(filePath, name string, scheme *openapi3.SecurityS
 var httpAuthenticationSchemePattern = regexp.MustCompile(`^[!#$%&'*+\-.^_` + "`" + `|~0-9A-Za-z]+$`)
 
 func isValidHTTPAuthenticationScheme(scheme string) bool {
-	scheme = strings.TrimSpace(scheme)
 	return httpAuthenticationSchemePattern.MatchString(scheme)
 }
 
+func isValidAPIKeyName(name string) bool {
+	return name != "" && name == strings.TrimSpace(name) && !strings.ContainsAny(name, " \t\r\n")
+}
+
 func isValidAbsoluteURL(raw string) bool {
-	raw = strings.TrimSpace(raw)
-	if raw == "" || strings.ContainsAny(raw, " \t\r\n") {
+	if raw == "" || raw != strings.TrimSpace(raw) || strings.ContainsAny(raw, " \t\r\n") {
 		return false
 	}
 	parsed, err := url.Parse(raw)
@@ -471,8 +478,7 @@ func isValidAbsoluteURL(raw string) bool {
 }
 
 func isValidOAuth2URL(raw string) bool {
-	raw = strings.TrimSpace(raw)
-	if raw == "" || strings.ContainsAny(raw, " \t\r\n") {
+	if raw == "" || raw != strings.TrimSpace(raw) || strings.ContainsAny(raw, " \t\r\n") {
 		return false
 	}
 	parsed, err := url.Parse(raw)
