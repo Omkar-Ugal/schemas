@@ -296,7 +296,7 @@ func checkRule24(filePath string, doc *openapi3.T, opts AuditOptions) []Violatio
 			continue
 		}
 		scheme := schemeRef.Value
-		switch strings.ToLower(strings.TrimSpace(scheme.Type)) {
+		switch strings.TrimSpace(scheme.Type) {
 		case "http":
 			if !isValidHTTPAuthenticationScheme(scheme.Scheme) {
 				out = append(out, Violation{
@@ -306,7 +306,7 @@ func checkRule24(filePath string, doc *openapi3.T, opts AuditOptions) []Violatio
 					RuleNumber: 24,
 				})
 			}
-		case "apikey":
+		case "apiKey":
 			if strings.TrimSpace(scheme.Name) == "" {
 				out = append(out, Violation{
 					File:       filePath,
@@ -315,7 +315,7 @@ func checkRule24(filePath string, doc *openapi3.T, opts AuditOptions) []Violatio
 					RuleNumber: 24,
 				})
 			}
-			switch strings.ToLower(strings.TrimSpace(scheme.In)) {
+			switch strings.TrimSpace(scheme.In) {
 			case "query", "header", "cookie":
 			default:
 				out = append(out, Violation{
@@ -327,7 +327,7 @@ func checkRule24(filePath string, doc *openapi3.T, opts AuditOptions) []Violatio
 			}
 		case "oauth2":
 			out = append(out, checkOAuth2SecurityScheme(filePath, name, scheme, opts)...)
-		case "openidconnect":
+		case "openIdConnect":
 			if !isValidAbsoluteURL(scheme.OpenIdConnectUrl) {
 				out = append(out, Violation{
 					File:       filePath,
@@ -336,7 +336,7 @@ func checkRule24(filePath string, doc *openapi3.T, opts AuditOptions) []Violatio
 					RuleNumber: 24,
 				})
 			}
-		case "mutualtls":
+		case "mutualTLS":
 		default:
 			out = append(out, Violation{
 				File:       filePath,
@@ -480,10 +480,11 @@ func isValidOAuth2URL(raw string) bool {
 		return false
 	}
 	if parsed.Scheme == "" {
-		return strings.HasPrefix(raw, "/") ||
-			strings.HasPrefix(raw, "./") ||
-			strings.HasPrefix(raw, "../") ||
-			strings.Contains(raw, "/")
+		firstSegment := raw
+		if i := strings.IndexAny(firstSegment, "/?#"); i >= 0 {
+			firstSegment = firstSegment[:i]
+		}
+		return !strings.Contains(firstSegment, ":")
 	}
 	return (parsed.Scheme == "http" || parsed.Scheme == "https") && parsed.Host != ""
 }

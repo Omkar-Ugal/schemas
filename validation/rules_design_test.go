@@ -910,7 +910,7 @@ func TestCheckRule24_OAuth2FlowsAndScopes(t *testing.T) {
 				Scopes:           nil,
 			},
 			ClientCredentials: &openapi3.OAuthFlow{
-				TokenURL: "not-a-url",
+				TokenURL: "://bad",
 				Scopes:   map[string]string{},
 			},
 		},
@@ -918,6 +918,41 @@ func TestCheckRule24_OAuth2FlowsAndScopes(t *testing.T) {
 	vs := checkRule24("api.yml", invalid, AuditOptions{})
 	if len(vs) != 3 {
 		t.Fatalf("expected missing authorization, missing token, and missing scopes violations, got %#v", vs)
+	}
+}
+
+func TestCheckRule24_OAuth2AcceptsBareRelativeURL(t *testing.T) {
+	doc := rule24Doc(rule24Scheme(&openapi3.SecurityScheme{
+		Type: "oauth2",
+		Flows: &openapi3.OAuthFlows{
+			AuthorizationCode: &openapi3.OAuthFlow{
+				AuthorizationURL: "authorize",
+				TokenURL:         "not-a-url",
+				RefreshURL:       "refresh",
+				Scopes:           map[string]string{},
+			},
+		},
+	}))
+	if vs := checkRule24("api.yml", doc, AuditOptions{}); len(vs) != 0 {
+		t.Fatalf("bare relative OAuth2 URLs were rejected: %#v", vs)
+	}
+}
+
+func TestCheckRule24_OpenAPISecuritySchemeEnumCasing(t *testing.T) {
+	tests := []struct {
+		name   string
+		scheme *openapi3.SecurityScheme
+	}{
+		{name: "type", scheme: &openapi3.SecurityScheme{Type: "OAUTH2", Flows: &openapi3.OAuthFlows{}}},
+		{name: "api-key-location", scheme: &openapi3.SecurityScheme{Type: "apiKey", Name: "key", In: "Header"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			doc := rule24Doc(rule24Scheme(tt.scheme))
+			if vs := checkRule24("api.yml", doc, AuditOptions{}); len(vs) == 0 {
+				t.Fatalf("non-canonical security scheme enum %q was accepted", tt.name)
+			}
+		})
 	}
 }
 
